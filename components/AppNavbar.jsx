@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { ACCOUNTS_ENABLED } from "@/lib/features";
 import { useLanguage } from "@/lib/LanguageContext";
 import { createClient } from "@/lib/supabase/client";
 
@@ -14,6 +15,7 @@ export default function AppNavbar() {
   const [user, setUser] = useState(null);
 
   useEffect(() => {
+    if (!ACCOUNTS_ENABLED) return undefined;
     const supabase = createClient();
 
     supabase.auth.getSession().then(({ data }) => {
@@ -176,7 +178,7 @@ export default function AppNavbar() {
             </>
           ) : null}
 
-          {user ? (
+          {!ACCOUNTS_ENABLED ? null : user ? (
             <>
               <div
                 title={user.email || ""}

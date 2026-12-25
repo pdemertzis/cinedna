@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { track } from "@vercel/analytics";
 import { DNA_TYPES, getDNAStrings } from "@/lib/dna";
 import TopBackButton from "@/components/TopBackButton";
+import { ACCOUNTS_ENABLED } from "@/lib/features";
 import {
   MAX_HISTORY,
   clearResults,
@@ -106,6 +107,7 @@ function ResultPageInner() {
   }, [result?.dnaConfidence, result?.dnaKey, result?.createdAt]);
 
   useEffect(() => {
+    if (!ACCOUNTS_ENABLED) return undefined;
     const supabase = createClient();
     supabase.auth.getSession().then(({ data }) => {
       setUser(data?.session?.user ?? null);
@@ -535,6 +537,7 @@ function ResultPageInner() {
                 >
                   {result.film?.title}
                 </h2>
+                {ACCOUNTS_ENABLED && (
                 <div style={{ position: "relative", flexShrink: 0 }}>
                   <button
                     type="button"
@@ -576,6 +579,7 @@ function ResultPageInner() {
                     </div>
                   )}
                 </div>
+                )}
               </div>
               <div
                 style={{

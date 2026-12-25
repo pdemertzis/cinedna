@@ -13,6 +13,7 @@ import {
   scoreCandidate,
   weightedRandomPick,
 } from "@/lib/tmdb";
+import { ACCOUNTS_ENABLED } from "@/lib/features";
 import { generateWhy } from "@/lib/hemingway";
 import filmDescriptions from "@/lib/film-descriptions.json";
 import { rateLimit, getIdentifier } from "@/lib/rateLimit";
@@ -234,8 +235,8 @@ export async function POST(request) {
     // users keep working entirely off localStorage, so failures here must
     // never affect the response.
     try {
-      const supabase = await createClient();
-      const { data: { user } } = await supabase.auth.getUser();
+      const supabase = ACCOUNTS_ENABLED ? await createClient() : null;
+      const user = (await supabase?.auth.getUser())?.data.user;
       if (user) {
         await saveRecommendation(supabase, {
           filmId: filmForResponse.id,

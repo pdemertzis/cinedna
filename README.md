@@ -40,6 +40,12 @@ the original entries described a different film.
 A shared result links to `/?dna=<key>&film=<title>&lang=<el|en>`. The landing
 page looks the same, but its preview image shows that result (`/api/og`).
 
+## Switched-off features
+
+Accounts and social posting are off by default. Their code stays; turn them on
+with `NEXT_PUBLIC_ACCOUNTS_ENABLED=1` and `SOCIAL_POSTING_ENABLED=1`
+(`lib/features.js`). While accounts are off, history lives in the browser.
+
 ## Database
 
 Run `supabase/schema.sql` in the Supabase SQL editor. It creates `profiles`,
