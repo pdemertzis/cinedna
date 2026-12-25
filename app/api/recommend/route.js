@@ -173,7 +173,7 @@ export async function POST(request) {
         director: full.director,
         poster: full.poster,
         reason: reasonFor(full, signals, { kind, dnaKey: dna.key, screeningKey, mood, lang }),
-        about: handwrittenText(full, lang) ?? shortSynopsis(full.overview),
+        about: handwrittenText(full, lang) ?? shortSynopsis(full.overview) ?? shortSynopsis(full.overviewEn),
         watchOptions: getWatchOptionsForCountry(full.watchProviders, country),
         watchCountry: country,
       };
