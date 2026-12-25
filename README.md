@@ -1,7 +1,8 @@
 # CineDNA
 
-Bilingual (Greek / English) web app. Pick 3 to 5 films, a mood and an era; get
-one of 12 cinematic archetypes and one film to watch. Live at
+Bilingual (Greek / English) web app. Pick 3 to 5 films and a mood; get one of 12
+cinematic archetypes and one film to watch. Under the result, ask for another
+film or limit it to an era. Live at
 [cinedna.site](https://cinedna.site).
 
 ## Run it
@@ -19,10 +20,11 @@ rate limiting is off. Without Supabase, sign-in and saved history do not work.
 
 ## How a recommendation is made
 
-1. `app/onboarding` sends the chosen films (TMDB ids), mood and era to
+1. `app/onboarding` sends the chosen films (TMDB ids) and mood to
    `POST /api/recommend`.
 2. `lib/dna.js` compares the films' genres with each archetype. Rare genres
-   count more than common ones, and mood and era only tip close calls.
+   count more than common ones, and the mood only tips close calls. The
+   era never changes the archetype, only the years of the film (`lib/eras.js`).
 3. `lib/tmdb.js` builds the archetype's pool from several small genre
    combinations (`pool_queries`), cached for 6 hours, and adds films TMDB lists
    as similar to the input ones.

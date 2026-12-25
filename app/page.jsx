@@ -56,6 +56,8 @@ export async function generateMetadata({ searchParams }) {
   };
 }
 
-export default function Page() {
-  return <Landing />;
+export default async function Page({ searchParams }) {
+  const { dna } = await searchParams;
+  const known = typeof dna === "string" && Object.hasOwn(DNA_TYPES, dna);
+  return <Landing friendDna={known ? dna : null} />;
 }

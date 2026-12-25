@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLanguage } from "@/lib/LanguageContext";
 import { createClient } from "@/lib/supabase/client";
 import { SITE_URL } from "@/lib/siteUrl";
@@ -10,6 +11,7 @@ import GdprNotice from "@/components/GdprNotice";
 
 export default function AuthForm() {
   const { lang, t } = useLanguage();
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -52,13 +54,13 @@ export default function AuthForm() {
         padding: "28px",
       }}
     >
-      <TopBackButton href="/" />
+      <TopBackButton onClick={() => router.push("/")} />
 
       <section style={{ width: "100%", maxWidth: "380px", margin: "0 auto" }}>
         <h1
           style={{
             margin: "56px 0 8px",
-            fontFamily: "var(--font-cormorant), serif",
+            fontFamily: "var(--font-body)",
             fontStyle: "italic",
             fontSize: "clamp(32px, 7vw, 48px)",
             lineHeight: 1.15,
@@ -74,7 +76,7 @@ export default function AuthForm() {
         <p
           style={{
             margin: "0 0 36px",
-            fontFamily: "var(--font-dm-mono), monospace",
+            fontFamily: "var(--font-label)",
             fontSize: "10px",
             letterSpacing: "0.12em",
             textTransform: "uppercase",
@@ -101,7 +103,7 @@ export default function AuthForm() {
             style={{
               margin: 0,
               color: "var(--gl)",
-              fontFamily: "var(--font-cormorant), serif",
+              fontFamily: "var(--font-body)",
               fontSize: "18px",
               textAlign: "center",
               lineHeight: 1.5,
@@ -136,7 +138,7 @@ export default function AuthForm() {
               marginTop: "14px",
               marginBottom: 0,
               color: "var(--error)",
-              fontFamily: "var(--font-dm-mono), monospace",
+              fontFamily: "var(--font-label)",
               fontSize: "12px",
               textAlign: "center",
             }}
@@ -166,7 +168,7 @@ export default function AuthForm() {
           border-radius: 2px;
           background: var(--go);
           color: #0a0a0a;
-          font-family: var(--font-dm-mono), monospace;
+          font-family: var(--font-label);
           font-size: 11px;
           letter-spacing: 0.15em;
           text-transform: uppercase;
@@ -193,7 +195,7 @@ export default function AuthForm() {
           background: var(--br);
         }
         .auth-divider span {
-          font-family: var(--font-dm-mono), monospace;
+          font-family: var(--font-label);
           font-size: 9px;
           letter-spacing: 0.1em;
           color: var(--mu);
@@ -203,7 +205,7 @@ export default function AuthForm() {
         .auth-field-label {
           display: block;
           margin-bottom: 8px;
-          font-family: var(--font-dm-mono), monospace;
+          font-family: var(--font-label);
           font-size: 9px;
           letter-spacing: 0.1em;
           text-transform: uppercase;
@@ -216,7 +218,7 @@ export default function AuthForm() {
           border: 1px solid rgba(196, 150, 42, 0.25);
           border-radius: 2px;
           color: var(--cr);
-          font-family: var(--font-cormorant), serif;
+          font-family: var(--font-body);
           font-size: 16px;
           padding: 12px 14px;
           outline: none;
@@ -238,7 +240,7 @@ export default function AuthForm() {
           border-radius: 2px;
           background: transparent;
           color: var(--gl);
-          font-family: var(--font-dm-mono), monospace;
+          font-family: var(--font-label);
           font-size: 11px;
           letter-spacing: 0.15em;
           text-transform: uppercase;
@@ -255,7 +257,7 @@ export default function AuthForm() {
 
         .auth-consent {
           margin: 28px 0 0;
-          font-family: var(--font-dm-mono), monospace;
+          font-family: var(--font-label);
           font-size: 9px;
           line-height: 1.6;
           color: var(--mu);

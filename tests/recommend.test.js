@@ -85,10 +85,23 @@ const epics = [1, 2, 3].map((id) => ({ id, title: `Film ${id}` }));
 describe("POST /api/recommend", () => {
   it("finds a film for every archetype in every era", async () => {
     for (const lockedDnaKey of Object.keys(DNA_TYPES)) {
-      for (const era of ["Όλες", "Κλασικές", "Σύγχρονες", "Νέες"]) {
+      for (const era of ["all", "classic", "modern", "new"]) {
         const { status, body } = await recommend({ films: epics, era, lockedDnaKey });
         expect(status, `${lockedDnaKey} / ${era}`).toBe(200);
         expect(body.film.id).toBeGreaterThanOrEqual(100);
+      }
+    }
+  });
+
+  it("stays inside the chosen era, also for labels saved by older versions", async () => {
+    const ranges = { classic: [0, 1979], Κλασικές: [0, 1979], modern: [1980, 1999], Modern: [1980, 1999], new: [2000, 9999] };
+    for (const [era, [from, to]] of Object.entries(ranges)) {
+      for (let i = 0; i < 5; i++) {
+        const { body } = await recommend({ films: epics, era });
+        const film = catalogue.find((m) => m.id === body.film.id);
+        const year = Number(film.release_date.slice(0, 4));
+        expect(year, era).toBeGreaterThanOrEqual(from);
+        expect(year, era).toBeLessThanOrEqual(to);
       }
     }
   });
