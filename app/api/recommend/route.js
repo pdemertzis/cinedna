@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { kv } from "@vercel/kv";
 import * as Sentry from "@sentry/nextjs";
 import { DNA_TYPES, computeDNA, getDNAStrings } from "@/lib/dna";
 import {
@@ -13,6 +12,7 @@ import {
   scoreCandidate,
   weightedRandomPick,
 } from "@/lib/tmdb";
+import { tryKv } from "@/lib/kv";
 import { ACCOUNTS_ENABLED } from "@/lib/features";
 import { findEra } from "@/lib/eras";
 import { generateWhy } from "@/lib/hemingway";
@@ -71,32 +71,22 @@ function getPoolCacheKey(dnaKey, yearFrom, yearTo) {
   return `pool:v2:${dnaKey}:${yearFrom || "any"}:${yearTo || "any"}`;
 }
 
+// Used when Redis is not: lives as long as this server instance does.
+const localPools = new Map();
+
 async function getOrBuildPool(dnaKey, dna, yearFrom, yearTo) {
   const cacheKey = getPoolCacheKey(dnaKey, yearFrom, yearTo);
 
-  try {
-    const cached = await kv.get(cacheKey);
-    if (Array.isArray(cached) && cached.length > 0) {
-      return cached;
-    }
-  } catch (error) {
-    // KV unavailable — fall through to a fresh build instead of failing the request.
-    console.error("recommend: kv.get failed, continuing without cache:", error);
-    Sentry.captureException(error);
-  }
+  const local = localPools.get(cacheKey);
+  if (local && local.expires > Date.now()) return local.pool;
 
-  const pool = await buildCandidatePool(dna.pool_queries, yearFrom, yearTo);
-
+  const cached = await tryKv((kv) => kv.get(cacheKey));
+  const found = Array.isArray(cached) && cached.length > 0;
+  const pool = found ? cached : await buildCandidatePool(dna.pool_queries, yearFrom, yearTo);
   if (pool.length === 0) return pool;
 
-  try {
-    await kv.set(cacheKey, pool, { ex: POOL_TTL_SECONDS });
-  } catch (error) {
-    // Caching is best-effort; the request still succeeds without it.
-    console.error("recommend: kv.set failed, continuing without cache:", error);
-    Sentry.captureException(error);
-  }
-
+  localPools.set(cacheKey, { pool, expires: Date.now() + POOL_TTL_SECONDS * 1000 });
+  if (!found) await tryKv((kv) => kv.set(cacheKey, pool, { ex: POOL_TTL_SECONDS }));
   return pool;
 }
 

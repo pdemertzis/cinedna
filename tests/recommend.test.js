@@ -2,15 +2,25 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DNA_TYPES } from "@/lib/dna";
 
 const store = new Map();
+vi.stubEnv("KV_REST_API_URL", "https://redis.example");
+vi.stubEnv("KV_REST_API_TOKEN", "test");
 vi.mock("@vercel/kv", () => ({
-  kv: {
+  createClient: () => ({
     get: async (key) => store.get(key) ?? null,
     set: async (key, value) => void store.set(key, structuredClone(value)),
-    zremrangebyscore: async () => {},
-    zadd: async (key) => void store.set(key, (store.get(key) ?? 0) + 1),
-    expire: async () => {},
-    zcard: async (key) => store.get(key),
-  },
+    multi() {
+      const results = [];
+      const step = (run) => (...args) => (results.push(run(...args)), chain);
+      const chain = {
+        zremrangebyscore: step(() => 0),
+        zadd: step((key) => (store.set(key, (store.get(key) ?? 0) + 1), 1)),
+        expire: step(() => 1),
+        zcard: step((key) => store.get(key)),
+        exec: async () => results,
+      };
+      return chain;
+    },
+  }),
 }));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
