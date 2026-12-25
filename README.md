@@ -15,8 +15,8 @@ npm test
 npm run lint && npm run build
 ```
 
-Without Vercel KV the app still works: pools are rebuilt on every request and
-rate limiting is off. Without Supabase, sign-in and saved history do not work.
+Without Vercel KV (Redis) the app still works: each server instance keeps its own
+pools and rate limits. Without Supabase, sign-in and saved history do not work.
 
 ## How a recommendation is made
 

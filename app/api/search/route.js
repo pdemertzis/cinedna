@@ -52,7 +52,7 @@ export async function GET(request) {
 
     const response = await fetch(`${TMDB_BASE_URL}/search/movie?${params.toString()}`, {
       method: "GET",
-      next: { revalidate: 0 },
+      next: { revalidate: 86400 },
     });
 
     if (!response.ok) {
