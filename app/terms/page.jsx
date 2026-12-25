@@ -13,7 +13,7 @@ const content = {
     sections: [
       {
         title: "1. Τι είναι το CineDNA",
-        body: `Το CineDNA (cinedna.site) είναι μια δωρεάν εφαρμογή εξατομικευμένων κινηματογραφικών προτάσεων. Μέσα από ένα σύντομο ερωτηματολόγιο, ο αλγόριθμος σου αποδίδει έναν κινηματογραφικό αρχέτυπο ("DNA") και σου προτείνει ταινίες που ταιριάζουν στο προφίλ σου.
+        body: `Το CineDNA (cinedna.site) είναι μια δωρεάν εφαρμογή εξατομικευμένων κινηματογραφικών προτάσεων. Μέσα από ένα σύντομο ερωτηματολόγιο, ο αλγόριθμος σου αποδίδει μία από οκτώ προβολές σινεμά ("DNA") και σου προτείνει ταινίες που ταιριάζουν στο προφίλ σου.
 
 Η εφαρμογή αναπτύσσεται και συντηρείται από τον Πέτρο Δεμερτζή (pdemertzis@gmail.com). Δεδομένα ταινιών παρέχονται από το TMDB (The Movie Database), χωρίς επίσημη σχέση με αυτό.`,
       },
@@ -33,7 +33,7 @@ const content = {
       },
       {
         title: "5. Πνευματική ιδιοκτησία",
-        body: `Το σύστημα 12 κινηματογραφικών αρχέτυπων («DNA»), η αισθητική, οι κειμενικές περιγραφές, ο αλγόριθμος αντιστοίχισης και το σύνολο του κώδικα της εφαρμογής είναι πνευματική ιδιοκτησία του CineDNA / Πέτρου Δεμερτζή.
+        body: `Το σύστημα των οκτώ προβολών («DNA»), η αισθητική, οι κειμενικές περιγραφές, ο αλγόριθμος αντιστοίχισης και το σύνολο του κώδικα της εφαρμογής είναι πνευματική ιδιοκτησία του CineDNA / Πέτρου Δεμερτζή.
 
 Τα δεδομένα ταινιών (τίτλοι, αφίσες, περιγραφές) ανήκουν στο TMDB και τους αντίστοιχους δικαιούχους. Απαγορεύεται η αντιγραφή, αναδημοσίευση ή εμπορική αξιοποίηση του περιεχομένου χωρίς γραπτή άδεια.`,
       },
@@ -66,7 +66,7 @@ const content = {
     sections: [
       {
         title: "1. What is CineDNA",
-        body: `CineDNA (cinedna.site) is a free film recommendation app. Through a short questionnaire, the algorithm assigns you a cinematic archetype ("DNA") and suggests films that match your profile.
+        body: `CineDNA (cinedna.site) is a free film recommendation app. Through a short questionnaire, the algorithm assigns you one of eight cinema screenings ("DNA") and suggests films that match your profile.
 
 The app is developed and maintained by Petros Demertzis (pdemertzis@gmail.com). Film data is provided by TMDB (The Movie Database); CineDNA is not officially affiliated with TMDB.`,
       },
@@ -86,7 +86,7 @@ We reserve the right to:\n• Change, pause, or suspend the service at any time.
       },
       {
         title: "5. Intellectual Property",
-        body: `The 12-archetype DNA system, the aesthetic, the descriptive texts, the matching algorithm, and the application code are the intellectual property of CineDNA / Petros Demertzis.
+        body: `The system of eight screenings ("DNA"), the aesthetic, the descriptive texts, the matching algorithm, and the application code are the intellectual property of CineDNA / Petros Demertzis.
 
 Film data (titles, posters, overviews) belongs to TMDB and the respective rights holders. Copying, republishing, or commercial use of any content without written permission is prohibited.`,
       },

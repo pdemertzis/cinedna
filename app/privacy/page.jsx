@@ -40,7 +40,7 @@ const content = {
       },
       {
         title: "5. Υποεπεξεργαστές & υποδομή",
-        body: `• **Vercel** — φιλοξενία του site και ανώνυμα στατιστικά.\n• **Upstash** — προσωρινή μνήμη και όρια χρήσης (IP για περίπου ένα λεπτό).\n• **Sentry** — καταγραφή τεχνικών σφαλμάτων.\n• **TMDB** — στοιχεία ταινιών. Οι αφίσες φορτώνουν από τους δικούς του servers, οπότε βλέπει τη διεύθυνση IP σου, όπως κάθε site που στέλνει εικόνες.\n• **Supabase** (Φρανκφούρτη) — στοιχεία παλιών λογαριασμών.`,
+        body: `• **Vercel** — φιλοξενία του site και ανώνυμα στατιστικά.\n• **Sentry** — καταγραφή τεχνικών σφαλμάτων.\n• **TMDB** — στοιχεία ταινιών. Οι αφίσες φορτώνουν από τους δικούς του servers, οπότε βλέπει τη διεύθυνση IP σου, όπως κάθε site που στέλνει εικόνες.\n• **Supabase** (Φρανκφούρτη) — στοιχεία παλιών λογαριασμών.`,
       },
       {
         title: "6. Cookies & Tracking",
@@ -104,7 +104,7 @@ Accounts are closed for now. If you created one earlier, we keep your email, fil
       },
       {
         title: "5. Sub-processors & Infrastructure",
-        body: `• **Vercel** — hosting and anonymous statistics.\n• **Upstash** — temporary memory and usage limits (IP for about one minute).\n• **Sentry** — technical error logging.\n• **TMDB** — film data. Posters load from its servers, so it sees your IP address, like any site that serves images.\n• **Supabase** (Frankfurt) — data of earlier accounts.`,
+        body: `• **Vercel** — hosting and anonymous statistics.\n• **Sentry** — technical error logging.\n• **TMDB** — film data. Posters load from its servers, so it sees your IP address, like any site that serves images.\n• **Supabase** (Frankfurt) — data of earlier accounts.`,
       },
       {
         title: "6. Cookies & Tracking",

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
-import { DNA_TYPES, computeDNA, getDNAStrings } from "@/lib/dna";
+import { computeDNA, filmAxes, getDNAStrings, screeningOf } from "@/lib/dna";
 import {
   addCredits,
   buildCandidatePool,
@@ -8,22 +8,21 @@ import {
   getFilmById,
   getInputFilm,
   getWatchOptionsForCountry,
-  preferWellRated,
   scoreCandidate,
   weightedRandomPick,
 } from "@/lib/tmdb";
-import { tryKv } from "@/lib/kv";
 import { ACCOUNTS_ENABLED } from "@/lib/features";
 import { findEra } from "@/lib/eras";
-import { generateWhy } from "@/lib/hemingway";
-import filmDescriptions from "@/lib/film-descriptions.json";
+import { findMood, suitsMood } from "@/lib/moods";
+import { handwrittenText, reasonFor, shortSynopsis } from "@/lib/filmTexts";
 import { rateLimit, getIdentifier } from "@/lib/rateLimit";
 import { createClient } from "@/lib/supabase/server";
 import { saveRecommendation, updateDnaType, addWatchedFilm } from "@/lib/supabase/db";
 
-const POOL_TTL_SECONDS = 21600; // 6 hours
-const SHORTLIST = 30; // best matches by cheap signals
+const POOL_TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_INPUT_FILMS = 5;
+const MAX_EXCLUDED = 1000;
+const SHORTLIST = 12; // per kind of pick, before looking up directors
 
 const ERRORS = {
   rate_limited: {
@@ -38,8 +37,8 @@ const ERRORS = {
   },
   seen_everything: {
     status: 404,
-    el: "Δεν βρέθηκε νέα ταινία για αυτή την εποχή. Δοκίμασε άλλη.",
-    en: "No new film found for this era. Try a different one.",
+    el: "Δεν βρέθηκε νέα ταινία. Δοκίμασε άλλη διάθεση ή εποχή.",
+    en: "No new film found. Try another mood or era.",
   },
   failed: {
     status: 500,
@@ -54,7 +53,7 @@ function fail(code, lang) {
 }
 
 // Accepts the current { id, title } shape and the bare titles that results
-// saved by older versions still send on reroll.
+// saved by older versions still send.
 function parseFilms(films) {
   if (!Array.isArray(films)) return [];
   return films
@@ -67,27 +66,49 @@ function parseFilms(films) {
     .filter((film) => film.id || film.title.trim());
 }
 
-function getPoolCacheKey(dnaKey, yearFrom, yearTo) {
-  return `pool:v2:${dnaKey}:${yearFrom || "any"}:${yearTo || "any"}`;
+// The TMDB answers behind a pool are cached by Next for 6 hours; this only
+// saves putting them together again on the same server instance.
+const pools = new Map();
+
+async function getPool(mood, era) {
+  const key = `${mood.id}:${era.id}`;
+  const saved = pools.get(key);
+  if (saved && saved.expires > Date.now()) return saved.films;
+  const films = await buildCandidatePool(mood.queries, era.from, era.to);
+  if (films.length > 0) pools.set(key, { films, expires: Date.now() + POOL_TTL_MS });
+  return films;
 }
 
-// Used when Redis is not: lives as long as this server instance does.
-const localPools = new Map();
+/**
+ * Three films for tonight: one well known, one that fewer people have seen and
+ * one from another screening. Fewer when there are not enough candidates.
+ */
+async function pickFilms(candidates, signals, dna) {
+  const ranked = (films) =>
+    films
+      .map((film) => ({ ...film, score: scoreCandidate(film, signals, dna.axes) }))
+      .sort((a, b) => b.score - a.score || Math.random() - 0.5);
 
-async function getOrBuildPool(dnaKey, dna, yearFrom, yearTo) {
-  const cacheKey = getPoolCacheKey(dnaKey, yearFrom, yearTo);
+  const byVotes = [...candidates].sort((a, b) => b.votes - a.votes);
+  const known = byVotes.slice(0, Math.ceil(byVotes.length * 0.35));
+  const hidden = byVotes.slice(known.length);
+  const elsewhere = known.filter((film) => screeningOf(filmAxes(film)) !== dna.key);
 
-  const local = localPools.get(cacheKey);
-  if (local && local.expires > Date.now()) return local.pool;
+  const shortlists = [known, hidden, elsewhere].map((films) => ranked(films).slice(0, SHORTLIST));
+  const detailed = new Map(
+    (await addCredits([...new Map(shortlists.flat().map((film) => [film.id, film])).values()])).map((film) => [film.id, film]),
+  );
 
-  const cached = await tryKv((kv) => kv.get(cacheKey));
-  const found = Array.isArray(cached) && cached.length > 0;
-  const pool = found ? cached : await buildCandidatePool(dna.pool_queries, yearFrom, yearTo);
-  if (pool.length === 0) return pool;
-
-  localPools.set(cacheKey, { pool, expires: Date.now() + POOL_TTL_SECONDS * 1000 });
-  if (!found) await tryKv((kv) => kv.set(cacheKey, pool, { ex: POOL_TTL_SECONDS }));
-  return pool;
+  const picks = [];
+  const choose = (kind, shortlist) => {
+    const free = shortlist.map((film) => detailed.get(film.id)).filter((film) => !picks.some((p) => p.id === film.id));
+    const film = weightedRandomPick(ranked(free));
+    if (film) picks.push({ id: film.id, kind });
+  };
+  choose("safe", shortlists[0]);
+  choose("hidden", shortlists[1]);
+  choose("surprise", shortlists[2]);
+  return picks;
 }
 
 export async function POST(request) {
@@ -96,22 +117,14 @@ export async function POST(request) {
     const body = await request.json().catch(() => ({}));
     lang = body?.lang === "en" ? "en" : "el";
 
-    const { success } = await rateLimit(`recommend:${getIdentifier(request)}`, {
-      limit: 60,
-      windowSeconds: 60,
-    });
-    if (!success) return fail("rate_limited", lang);
+    if (!rateLimit(`recommend:${getIdentifier(request)}`, { limit: 60 }).success) return fail("rate_limited", lang);
 
     const films = parseFilms(body?.films);
-    const mood = typeof body?.mood === "string" ? body.mood : "";
-    // Country code for watch providers (default based on language)
-    const country = /^[a-z]{2}$/i.test(body?.country ?? "")
-      ? body.country.toUpperCase()
-      : (lang === "el" ? "GR" : "US");
-    const excludeIds = Array.isArray(body?.excludeIds) ? body.excludeIds.map(Number) : [];
-    const lockedDnaKey = Object.hasOwn(DNA_TYPES, body?.lockedDnaKey ?? "")
-      ? body.lockedDnaKey
-      : null;
+    const mood = findMood(body?.mood);
+    const era = findEra(body?.era);
+    // Country for watch providers (default based on language)
+    const country = /^[a-z]{2}$/i.test(body?.country ?? "") ? body.country.toUpperCase() : lang === "el" ? "GR" : "US";
+    const excludeIds = Array.isArray(body?.excludeIds) ? body.excludeIds.slice(0, MAX_EXCLUDED).map(Number) : [];
 
     // One unavailable film must not sink the request; all of them means TMDB
     // is down, which is our problem and not the visitor's choice of films.
@@ -123,136 +136,84 @@ export async function POST(request) {
       return fail("no_films", lang);
     }
 
-    const computed = computeDNA(inputFilms.map((film) => film.genreIds), mood);
-    const dnaKey = lockedDnaKey ?? computed.primary.key;
-    const dna = DNA_TYPES[dnaKey];
-    const { from: yearFrom, to: yearTo } = findEra(body?.era);
-
+    const dna = computeDNA(inputFilms);
     const signals = collectSignals(inputFilms);
-    const pool = await getOrBuildPool(dnaKey, dna, yearFrom, yearTo);
 
-    // Candidates: the archetype's pool plus films similar to the input ones
-    // that fit the archetype and era but were not in the pool.
-    const candidates = new Map(pool.map((film) => [film.id, film]));
-    for (const { film } of signals.similar.values()) {
+    // Candidates: the mood's pool plus films similar to the input ones that
+    // suit the same mood and era.
+    const candidates = new Map();
+    for (const film of [...(await getPool(mood, era)), ...[...signals.similar.values()].map(({ film }) => film)]) {
       const fits =
         (film.vote_average ?? 0) >= 6.5 &&
-        film.year >= (yearFrom ?? 0) &&
-        film.year <= (yearTo ?? Infinity) &&
-        film.genreIds.some((id) => dna.tmdb_genres.includes(id));
-      if (fits && !candidates.has(film.id)) candidates.set(film.id, film);
+        film.year >= (era.from ?? 0) &&
+        film.year <= (era.to ?? Infinity) &&
+        suitsMood(film, mood);
+      if (fits) candidates.set(film.id, film);
     }
     [...inputFilms.map((film) => film.id), ...excludeIds].forEach((id) => candidates.delete(id));
     if (candidates.size === 0) return fail("seen_everything", lang);
 
-    // Shortlist on what we already know, then look up director and keywords
-    // only for those and pick. Shuffle first: ties are the norm, and the pool
-    // is ordered by rating, so the same few films would always win.
-    const byScore = (list) =>
-      list
-        .map((film) => ({ ...film, score: scoreCandidate(film, signals), tie: Math.random() }))
-        .sort((a, b) => b.score - a.score || b.tie - a.tie);
-    const all = [...candidates.values()];
-    const wellRated = new Set(preferWellRated(all, SHORTLIST));
-    const eligible = all.filter((film) => wellRated.has(film) || signals.similar.has(film.id));
-    const shortlist = byScore(eligible).slice(0, SHORTLIST);
-    const picked = weightedRandomPick(byScore(await addCredits(shortlist)));
+    const picks = await pickFilms([...candidates.values()], signals, dna);
+    const dnaName = getDNAStrings(dna.key, lang).name;
 
-    const full = await getFilmById(picked.id, lang);
-    const { name: dnaName, desc: dnaDesc } = getDNAStrings(dnaKey, lang);
-
-    // Extract watch providers for user's country
-    const watchOptions = full?.watchProviders
-      ? getWatchOptionsForCountry(full.watchProviders, country)
-      : null;
-
-    const filmForResponse = {
-      id: full.id,
-      title: full.title,
-      year: full.year,
-      director: full.director,
-      poster: full.poster,
-      overview: full.overview,
-      tagline: full.tagline,
-      watchOptions,
-      watchCountry: country,
-    };
-
-    // What actually connects this pick to the user's films, for the "why" text.
-    const matchReasons = [];
-    if (full.director && signals.directors.has(full.director)) {
-      matchReasons.push({ type: "director", director: full.director });
-    }
-    const sharedKeywords = full.keywordIds
-      .map((id) => signals.keywords.get(id))
-      .filter(Boolean);
-    if (sharedKeywords.length > 0) matchReasons.push({ type: "keyword", keywords: sharedKeywords });
-    const similarTo = signals.similar.get(full.id)?.sources;
-    if (similarTo) matchReasons.push({ type: "similar", films: similarTo });
-    filmForResponse.matchReasons = matchReasons;
-
-    // Check curated descriptions first (keyed by TMDB film ID as string).
-    // These are hand-written in Greek, so the fallback applies for English
-    // requests and for any film without a curated entry.
-    const curatedDescription =
-      lang === "el" ? filmDescriptions[String(filmForResponse.id)] : null;
-
-    // Generate personalised why (uses TMDB data for uniqueness)
-    filmForResponse.why = curatedDescription
-      ? curatedDescription
-      : generateWhy(
-          { ...filmForResponse, titleEn: full.titleEn },
-          dna,
-          mood,
-          lang,
-          matchReasons,
-        );
-
-    // Logged-in users get their recommendation saved server-side; anonymous
-    // users keep working entirely off localStorage, so failures here must
-    // never affect the response.
-    try {
-      const supabase = ACCOUNTS_ENABLED ? await createClient() : null;
-      const user = (await supabase?.auth.getUser())?.data.user;
-      if (user) {
-        await saveRecommendation(supabase, {
-          filmId: filmForResponse.id,
-          filmTitle: filmForResponse.title,
-          filmPoster: filmForResponse.poster,
-          filmYear: filmForResponse.year,
-          dnaType: dnaKey,
-          whyText: filmForResponse.why,
-        });
-        await updateDnaType(supabase, dnaKey);
-        await Promise.all(
-          inputFilms.map((f) =>
-            addWatchedFilm(supabase, { filmId: f.id, filmTitle: f.title, filmPoster: f.poster, filmYear: f.year })
-          )
-        );
-      }
-    } catch (error) {
-      Sentry.captureException(error);
-    }
-
-    return NextResponse.json({
-      dnaKey,
-      dnaName,
-      dnaDesc,
-      // On reroll the archetype is locked, and the page keeps these two as
-      // they were first shown.
-      dnaSecondary: !lockedDnaKey && computed.secondary
-        ? {
-            key: computed.secondary.key,
-            name_el: computed.secondary.name,
-            name_en: computed.secondary.name_en,
-          }
-        : null,
-      dnaConfidence: lockedDnaKey ? null : computed.confidence,
-      film: filmForResponse,
+    const details = await Promise.allSettled(picks.map(({ id }) => getFilmById(id, lang)));
+    const chosen = details.flatMap((lookup, i) => {
+      if (lookup.status === "rejected") return [];
+      const full = lookup.value;
+      const { kind } = picks[i];
+      const screening = getDNAStrings(
+        screeningOf(filmAxes({ genreIds: full.genres.map((genre) => genre.id) })),
+        lang,
+      ).name;
+      return {
+        id: full.id,
+        kind,
+        title: full.title,
+        year: full.year,
+        runtime: full.runtime || null,
+        director: full.director,
+        poster: full.poster,
+        reason: reasonFor(full, signals, { pick: kind, dnaName, screening, lang }),
+        about: handwrittenText(full, lang) ?? shortSynopsis(full.overview, lang),
+        watchOptions: getWatchOptionsForCountry(full.watchProviders, country),
+        watchCountry: country,
+      };
     });
+    if (chosen.length === 0) throw details[0].reason;
+
+    if (ACCOUNTS_ENABLED) await saveForUser(dna.key, chosen, inputFilms);
+
+    return NextResponse.json({ dnaKey: dna.key, axes: dna.axes, films: chosen });
   } catch (error) {
     console.error("recommend error:", error);
     Sentry.captureException(error);
     return fail("failed", lang);
+  }
+}
+
+// Logged-in visitors also get their films saved. Never affects the response.
+async function saveForUser(dnaKey, films, inputFilms) {
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) return;
+    await Promise.all([
+      updateDnaType(supabase, dnaKey),
+      ...films.map((film) =>
+        saveRecommendation(supabase, {
+          filmId: film.id,
+          filmTitle: film.title,
+          filmPoster: film.poster,
+          filmYear: film.year,
+          dnaType: dnaKey,
+          whyText: film.reason,
+        }),
+      ),
+      ...inputFilms.map((film) =>
+        addWatchedFilm(supabase, { filmId: film.id, filmTitle: film.title, filmPoster: film.poster, filmYear: film.year }),
+      ),
+    ]);
+  } catch (error) {
+    Sentry.captureException(error);
   }
 }

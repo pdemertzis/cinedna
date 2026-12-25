@@ -1,22 +1,12 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { DNA_TYPES } from "@/lib/dna";
 import { SITE_URL } from "@/lib/siteUrl";
 
-const DNA_LIST = [
-  { key: "d",  el: "Ονειρικός Εξερευνητής",   en: "Dreamy Explorer",         desc_el: "Αναζητάς το υπαινικτικό, το ονειρικό και το εσωτερικό ταξίδι της εικόνας.", desc_en: "You seek the suggestive, the dreamlike, and the inner journey of the image." },
-  { key: "st", el: "Υπαρξιστής Στοχαστής",    en: "Existential Thinker",     desc_el: "Σε ελκύει ο στοχαστικός κινηματογράφος που θέτει ηθικά και υπαρξιακά ερωτήματα.", desc_en: "You are drawn to thoughtful cinema that poses ethical and existential questions." },
-  { key: "h",  el: "Ανθρωπιστής Ρεαλιστής",   en: "Humanist Realist",        desc_el: "Προτιμάς ιστορίες καθημερινών ανθρώπων, με τρυφερότητα και κοινωνική ευαισθησία.", desc_en: "You prefer stories of everyday people, with tenderness and social sensitivity." },
-  { key: "of", el: "Οπτικός Φορμαλιστής",     en: "Visual Formalist",        desc_el: "Σε κερδίζει η αυστηρή φόρμα, η γεωμετρία κάδρου και η κινηματογραφική κατασκευή.", desc_en: "You are captivated by strict form, frame geometry, and cinematic construction." },
-  { key: "r",  el: "Σκοτεινός Ρομαντικός",    en: "Dark Romantic",           desc_el: "Αγαπάς τη μελαγχολία, τον έρωτα και την ατμόσφαιρα που μένει μετά τους τίτλους τέλους.", desc_en: "You love melancholy, love, and the atmosphere that lingers after the credits roll." },
-  { key: "c",  el: "Κοινωνικός Κριτής",       en: "Social Critic",           desc_el: "Θέλεις σινεμά που παρατηρεί δομές εξουσίας και σχολιάζει την κοινωνική πραγματικότητα.", desc_en: "You want cinema that observes power structures and comments on social reality." },
-  { key: "ea", el: "Επικός Αφηγητής",         en: "Epic Storyteller",        desc_el: "Σε συναρπάζουν μεγάλες αφηγήσεις, ιστορικά σκηνικά και η δύναμη της κλίμακας.", desc_en: "You are captivated by grand narratives, historical settings, and the power of scale." },
-  { key: "op", el: "Ονειρικός Ψυχαναλυτής",   en: "Psychoanalytic Dreamer",  desc_el: "Σε τραβά το υποσυνείδητο, το σουρεαλιστικό και η ψυχολογία ως αφηγηματικό εργαλείο.", desc_en: "You are drawn to the subconscious, the surreal, and psychology as a narrative tool." },
-  { key: "n",  el: "Ποιητής Φύσης & Χώρου",   en: "Poet of Nature & Space",  desc_el: "Ψάχνεις ταινίες όπου ο τόπος γίνεται χαρακτήρας — η φύση ως γλώσσα.", desc_en: "You seek films where place becomes character — nature as language." },
-  { key: "pp", el: "Παιχνιδιάρικο Πνεύμα",   en: "Playful Spirit",          desc_el: "Αγαπάς τη φαντασία, την ειρωνεία και τις ταινίες που παίζουν με τον ίδιο τον κινηματογράφο.", desc_en: "You love imagination, irony, and films that play with cinema itself." },
-  { key: "a",  el: "Ψυχή του Animation",      en: "Animation Soul",          desc_el: "Βλέπεις animation ως τέχνη ισότιμη του live-action — συχνά ανώτερη.", desc_en: "You see animation as an art form equal to live-action — often superior." },
-  { key: "ve", el: "Βιρτουόζος του Είδους",   en: "Genre Virtuoso",          desc_el: "Γνωρίζεις τους κανόνες κάθε είδους — και αγαπάς τους σκηνοθέτες που τους ανατρέπουν.", desc_en: "You know the rules of every genre — and love directors who subvert them." },
-];
+const DNA_LIST = Object.entries(DNA_TYPES).map(([key, { el, en }]) => ({
+  key, el: el.name, en: en.name, desc_el: el.desc, desc_en: en.desc,
+}));
 
 // Use the env-driven site origin instead of the hardcoded preview domain.
 const BASE = SITE_URL;
@@ -26,7 +16,7 @@ export default function SocialDashboard() {
   const [authed,    setAuthed]    = useState(false);
   const [authError, setAuthError] = useState("");
 
-  const [dnaKey,    setDnaKey]    = useState("r");
+  const [dnaKey,    setDnaKey]    = useState("summer");
   const [lang,      setLang]      = useState("el");
   const [filmTitle, setFilmTitle] = useState("");
   const [platforms, setPlatforms] = useState({ instagram: true, facebook: true, linkedin: true });
@@ -408,7 +398,7 @@ export default function SocialDashboard() {
           <span style={S.label}>Αυτόματο weekly cron</span>
           <p style={{ color: "var(--mu)", fontSize: "11px", lineHeight: 1.8, margin: 0 }}>
             Κάθε <strong style={{ color: "#888" }}>Δευτέρα 10:00 UTC</strong> το app κάνει αυτόματα post σε όλες τις πλατφόρμες.
-            Κάθε εβδομάδα άλλο DNA type (rotation από τα 12).
+            Κάθε εβδομάδα άλλο DNA type (rotation από τα 8).
             Ο cron τρέχει μόνο σε production (Vercel) — όχι locally.
             Route: <code style={{ color: "#c4962a", fontSize: "10px" }}>GET /api/cron/weekly</code>
           </p>

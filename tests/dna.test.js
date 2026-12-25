@@ -1,55 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { DNA_TYPES, computeDNA } from "@/lib/dna";
+import { DNA_TYPES, computeDNA, getDNAStrings, isKnownDNA } from "@/lib/dna";
 
-// TMDB genre ids
-const [ADVENTURE, ANIMATION, DRAMA, FAMILY, FANTASY, HISTORY, HORROR, THRILLER, WAR, WESTERN] =
-  [12, 16, 18, 10751, 14, 36, 27, 53, 10752, 37];
-const MOODS = ["calm", "challenge", "escape", "thought", "beauty", "tension"];
+// Genres, running time and budget as TMDB lists them.
+const film = (genreIds, runtime = 0, budget = 0) => ({ genreIds, runtime, budget });
+const SETS = {
+  summer: [film([18, 10749], 101, 2.5e6), film([35, 10749], 122, 1e7), film([10749, 35, 18], 124, 4.2e7)],
+  saturday: [film([53, 80], 117, 8.5e7), film([28, 35, 80], 98, 3.3e7), film([35, 28, 80], 116, 5e7)],
+  sunday: [film([14, 16, 10751], 86, 3.7e6), film([12, 35, 10751], 103, 4e7), film([16, 35, 10751, 14], 111, 1.5e8)],
+  front: [film([12, 14, 28], 179, 9.3e7), film([12, 28, 878], 121, 1.1e7), film([878, 28, 12], 143, 2.2e8)],
+  last: [film([80, 18], 114, 1.9e6), film([18], 138, 9e6), film([18], 89, 1e5)],
+  interval: [film([18, 80], 175, 6e6), film([18, 36, 10752], 195, 2.2e7), film([37], 166, 5e6)],
+  midnight: [film([27, 53], 144, 1.9e7), film([27, 9648, 53], 128, 1e7), film([27, 9648, 53], 104, 4.5e6)],
+  dark: [film([27, 878], 117, 1.1e7), film([878, 12], 155, 1.65e8), film([28, 878], 136, 6.3e7)],
+};
 
 describe("computeDNA", () => {
-  it("lets coherent films decide, whatever the mood", () => {
-    const epics = [[ADVENTURE, DRAMA, HISTORY, WAR], [ADVENTURE, DRAMA, WESTERN], [WESTERN]];
-    const animated = [[ANIMATION, FAMILY, FANTASY], [ANIMATION, FANTASY, ADVENTURE], [ANIMATION, DRAMA]];
-    const horror = [[HORROR, THRILLER], [HORROR, 9648], [HORROR, DRAMA]];
-    for (const mood of MOODS) {
-      expect(computeDNA(epics, mood).primary.key).toBe("ea");
-      expect(computeDNA(animated, mood).primary.key).toBe("a");
-      expect(computeDNA(horror, mood).primary.key).toBe("op");
-    }
+  it("recognises each screening from films that belong to it", () => {
+    for (const [key, films] of Object.entries(SETS)) expect(computeDNA(films).key, key).toBe(key);
+    expect(Object.keys(SETS)).toEqual(Object.keys(DNA_TYPES));
   });
 
   it("does not depend on the order of the films", () => {
-    const films = [[DRAMA], [HORROR, THRILLER], [ADVENTURE, WESTERN]];
+    const films = [SETS.last[0], SETS.front[0], SETS.summer[1]];
     expect(computeDNA(films)).toEqual(computeDNA([...films].reverse()));
   });
 
-  it("can reach every archetype through its own genres", () => {
-    for (const dna of Object.values(DNA_TYPES)) {
-      const result = computeDNA([dna.tmdb_genres, dna.tmdb_genres, dna.tmdb_genres]);
-      expect(result.primary.key).toBe(dna.key);
-      expect(result.confidence).toBe(100);
-    }
+  it("works without budget, running time or genres", () => {
+    expect(computeDNA([film([27, 53])]).key).toBe("midnight");
+    expect(DNA_TYPES).toHaveProperty(computeDNA([film([])]).key);
   });
 
-  it("reports a confidence that reflects the films", () => {
-    const close = computeDNA([[HORROR, THRILLER]]).confidence;
-    const mixed = computeDNA([[HORROR, THRILLER], [ANIMATION], [WESTERN]]).confidence;
-    expect(close).toBeGreaterThan(mixed);
-  });
-
-  it("falls back to the mood when films have no genres", () => {
-    expect(computeDNA([[]], "tension").primary.key).toBe("ve");
+  it("covers every combination of the three axes once", () => {
+    expect(new Set(Object.values(DNA_TYPES).map(({ side }) => side.join())).size).toBe(8);
   });
 });
 
-describe("pool_queries", () => {
-  it("only ask for one or two genres at once, all from the archetype", () => {
-    for (const dna of Object.values(DNA_TYPES)) {
-      expect(dna.pool_queries.length).toBeGreaterThan(0);
-      for (const query of dna.pool_queries) {
-        expect(query.length).toBeLessThanOrEqual(2);
-        query.forEach((id) => expect(dna.tmdb_genres).toContain(id));
-      }
-    }
+describe("names", () => {
+  it("still shows the characters used before December 2026", () => {
+    expect(getDNAStrings("op", "el").name).toBe("Ονειρικός Ψυχαναλυτής");
+    expect(getDNAStrings("op", "en").name).toBe("Psychoanalytic Dreamer");
+    expect(isKnownDNA("op")).toBe(true);
+    expect(isKnownDNA("constructor")).toBe(false);
   });
 });
