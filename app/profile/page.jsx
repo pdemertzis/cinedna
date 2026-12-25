@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getDNAStrings } from "@/lib/dna";
 import TopBackButton from "@/components/TopBackButton";
+import { getHistory } from "@/lib/storage";
 import { useLanguage } from "@/lib/LanguageContext";
 import { createClient } from "@/lib/supabase/client";
 
@@ -28,21 +29,13 @@ export default function ProfilePage() {
   const [user, setUser] = useState(undefined); // undefined = loading, null = logged out
   const [tab, setTab] = useState("recommendations");
   // Anonymous localStorage history — shown for logged-out users, and used
-  // as the one-time migration source on first login. Read lazily so this
-  // doesn't trigger a setState-in-effect render cascade.
-  const [history] = useState(() => {
-    if (typeof window === "undefined") return [];
-    const savedHistory =
-      localStorage.getItem("cinedna_history") ||
-      localStorage.getItem("cinedna:history");
-    if (!savedHistory) return [];
-    try {
-      const parsed = JSON.parse(savedHistory);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
+  // as the one-time migration source on first login. Read after mount so the
+  // server and the first client render agree.
+  const [history, setHistory] = useState([]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHistory(getHistory());
+  }, []);
 
   useEffect(() => {
     const supabase = createClient();
@@ -225,12 +218,12 @@ function LoggedInTabs({ tab, setTab, lang, t, user, localHistory }) {
             why_text: item.why || "",
           }));
         if (rows.length > 0) {
-          await supabase.from("recommendations").insert(rows);
+          const { error } = await supabase.from("recommendations").insert(rows);
+          if (error) return; // keep the local copy and retry on the next visit
         }
-      } catch {
-        // best-effort migration — ignore failures
-      } finally {
         localStorage.setItem("cinedna_migrated", "1");
+      } catch {
+        // network failure — retried on the next visit
       }
     };
     migrate();

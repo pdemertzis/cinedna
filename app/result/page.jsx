@@ -5,6 +5,14 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { track } from "@vercel/analytics";
 import { DNA_TYPES, getDNAStrings } from "@/lib/dna";
 import TopBackButton from "@/components/TopBackButton";
+import {
+  MAX_HISTORY,
+  clearResults,
+  getHistory,
+  getLastResult,
+  getShownIds,
+  saveResult,
+} from "@/lib/storage";
 import { useLanguage } from "@/lib/LanguageContext";
 import { SITE_URL } from "@/lib/siteUrl";
 import { createClient } from "@/lib/supabase/client";
@@ -43,7 +51,7 @@ function ResultPageInner() {
       dnaName: entry?.dnaName || entry?.dnaType || "",
       dnaDesc: entry?.dnaDesc || "",
       dnaSecondary: entry?.dnaSecondary || null,
-      dnaConfidence: entry?.dnaConfidence ?? 100,
+      dnaConfidence: entry?.dnaConfidence ?? null,
       mood: entry?.mood || "",
       era: entry?.era || t.eras[0],
       inputFilms: Array.isArray(entry?.inputFilms) ? entry.inputFilms : [],
@@ -53,14 +61,8 @@ function ResultPageInner() {
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem("cinedna:lastResult");
-      const parsedLast = saved ? JSON.parse(saved) : null;
-      const parsedHistory = JSON.parse(
-        localStorage.getItem("cinedna_history") ||
-        localStorage.getItem("cinedna:history") ||
-        "[]"
-      );
-      const historyArray = Array.isArray(parsedHistory) ? parsedHistory : [];
+      const parsedLast = getLastResult();
+      const historyArray = getHistory();
       setHistory(historyArray);
 
       const rawIndex = searchParams.get("index");
@@ -97,7 +99,7 @@ function ResultPageInner() {
     if (!result) return;
     setConfidenceWidth(0);
     const timer = setTimeout(() => {
-      setConfidenceWidth(result.dnaConfidence ?? 100);
+      setConfidenceWidth(result.dnaConfidence ?? 0);
     }, 50);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-animate when the displayed result actually changes
@@ -147,11 +149,15 @@ function ResultPageInner() {
     const supabase = createClient();
 
     if (isFavourite) {
-      await supabase.from("favourite_films").delete().eq("id", favouriteRowId);
+      const { error: deleteError } = await supabase
+        .from("favourite_films")
+        .delete()
+        .eq("id", favouriteRowId);
+      if (deleteError) return setError(t.generic_error);
       setIsFavourite(false);
       setFavouriteRowId(null);
     } else {
-      const { data } = await supabase
+      const { data, error: insertError } = await supabase
         .from("favourite_films")
         .insert({
           user_id: user.id,
@@ -162,6 +168,7 @@ function ResultPageInner() {
         })
         .select("id")
         .single();
+      if (insertError) return setError(t.generic_error);
       setIsFavourite(true);
       setFavouriteRowId(data?.id ?? null);
     }
@@ -202,18 +209,19 @@ function ResultPageInner() {
     const text = lang === "en"
       ? `My cinematic DNA is "${localisedDNA.name}" — ${result.film?.title} (${result.film?.year})`
       : `Το κινηματογραφικό μου DNA είναι "${localisedDNA.name}" — ${result.film?.title} (${result.film?.year})`;
-    const ogParams = new URLSearchParams({ dna: result.dnaKey || "d", lang, film: result.film?.title || "" });
-    // Use the env-driven site origin instead of the hardcoded preview domain.
-    const url = `${SITE_URL}?og=${ogParams.toString()}`;
+    // The landing page reads these to show this result in the link preview.
+    const params = new URLSearchParams({ dna: result.dnaKey, lang });
+    if (result.film?.title) params.set("film", result.film.title);
+    const url = `${SITE_URL}/?${params}`;
 
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({ title: "CineDNA", text, url: SITE_URL });
+        await navigator.share({ title: "CineDNA", text, url });
       } catch {
         // user cancelled — do nothing
       }
     } else {
-      await navigator.clipboard.writeText(`${text}\n${SITE_URL}`);
+      await navigator.clipboard.writeText(`${text}\n${url}`);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
@@ -223,12 +231,7 @@ function ResultPageInner() {
     if (!result || historyIndex !== null) return;
 
     track("reroll_clicked", { dnaKey: result?.dnaKey });
-    const currentHistory = JSON.parse(
-      localStorage.getItem("cinedna_history") ||
-      localStorage.getItem("cinedna:history") ||
-      "[]"
-    );
-    if (currentHistory.length >= 50) {
+    if (getHistory().length >= MAX_HISTORY) {
       setError(lang === "en"
         ? "You have reached the maximum of 50 recommendations for this DNA profile."
         : "Έχεις φτάσει το όριο των 50 συστάσεων για αυτό το προφίλ DNA."
@@ -240,14 +243,12 @@ function ResultPageInner() {
     setError("");
 
     try {
-      const shownIds = JSON.parse(localStorage.getItem("cinedna:shownFilmIds") || "[]");
-
       const payload = {
         films: result.inputFilms ?? [],
         mood: result.mood ?? "",
         era: result.era ?? t.eras[0],
         lang,
-        excludeIds: shownIds,
+        excludeIds: getShownIds(),
         lockedDnaKey: result.dnaKey,
       };
 
@@ -267,45 +268,16 @@ function ResultPageInner() {
         dnaKey: result.dnaKey,
         dnaName: result.dnaName,
         dnaDesc: result.dnaDesc,
+        dnaSecondary: result.dnaSecondary,
+        dnaConfidence: result.dnaConfidence,
         inputFilms: payload.films,
         mood: payload.mood,
         era: payload.era,
         createdAt: new Date().toISOString(),
       };
 
-      const nextHistoryEntry = {
-        film: data.film,
-        dnaType: result.dnaName,
-        dnaKey: result.dnaKey,
-        dnaName: result.dnaName,
-        dnaDesc: result.dnaDesc,
-        dnaSecondary: data?.dnaSecondary || null,
-        dnaConfidence: data?.dnaConfidence ?? 100,
-        mood: payload.mood,
-        era: payload.era,
-        why: data?.film?.why || "",
-        inputFilms: payload.films,
-        timestamp: new Date().toISOString(),
-      };
-
-      localStorage.setItem("cinedna:lastResult", JSON.stringify(nextResult));
-
-      if (data?.film?.id) {
-        const nextShown = Array.from(new Set([data.film.id, ...shownIds]));
-        localStorage.setItem("cinedna:shownFilmIds", JSON.stringify(nextShown));
-      }
-
-      const prevHistory = JSON.parse(
-        localStorage.getItem("cinedna_history") ||
-        localStorage.getItem("cinedna:history") ||
-        "[]"
-      );
-      const nextHistory = [nextHistoryEntry, ...prevHistory].slice(0, 50);
-      localStorage.setItem("cinedna_history", JSON.stringify(nextHistory));
-      localStorage.setItem("cinedna:history", JSON.stringify(nextHistory));
-
       setResult(nextResult);
-      setHistory(nextHistory);
+      setHistory(saveResult(nextResult));
     } catch (err) {
       setError(err?.message || t.generic_error);
     } finally {
@@ -344,7 +316,7 @@ function ResultPageInner() {
   };
 
   const currentCount = history.length;
-  const atLimit = currentCount >= 50;
+  const atLimit = currentCount >= MAX_HISTORY;
 
   const watchOptions = result?.film?.watchOptions;
   const hasProviders =
@@ -412,7 +384,8 @@ function ResultPageInner() {
           </div>
         )}
 
-        {/* CONFIDENCE BAR */}
+        {/* CONFIDENCE BAR — absent on results saved without a number */}
+        {result.dnaConfidence != null && (
         <div style={{ marginTop: "16px", maxWidth: "320px" }}>
           <div
             style={{
@@ -427,7 +400,7 @@ function ResultPageInner() {
             }}
           >
             <span>{lang === "en" ? "Match" : "Ταύτιση"}</span>
-            <span>{result.dnaConfidence ?? 100}%</span>
+            <span>{result.dnaConfidence}%</span>
           </div>
           <div
             style={{
@@ -449,6 +422,7 @@ function ResultPageInner() {
             />
           </div>
         </div>
+        )}
 
         {/* EXPANDABLE EXPLANATION */}
         <div style={{ marginTop: "20px", paddingTop: "16px", borderTop: "1px solid var(--br)" }}>
@@ -887,10 +861,7 @@ function ResultPageInner() {
           <button
             type="button"
             onClick={() => {
-              localStorage.removeItem("cinedna:lastResult");
-              localStorage.removeItem("cinedna:shownFilmIds");
-              localStorage.removeItem("cinedna_history");
-              localStorage.removeItem("cinedna:history");
+              clearResults();
               router.push("/onboarding");
             }}
             style={{

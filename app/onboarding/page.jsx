@@ -7,6 +7,7 @@ import FilmInput from "@/components/FilmInput";
 import MoodCard from "@/components/MoodCard";
 import EraCard from "@/components/EraCard";
 import TopBackButton from "@/components/TopBackButton";
+import { getShownIds, saveResult } from "@/lib/storage";
 import { useLanguage } from "@/lib/LanguageContext";
 
 export default function OnboardingPage() {
@@ -26,10 +27,6 @@ export default function OnboardingPage() {
   const selectedFilms = useMemo(
     () => films.filter((film) => film.id && film.title.trim()),
     [films],
-  );
-  const selectedFilmTitles = useMemo(
-    () => selectedFilms.map((film) => film.title.trim()),
-    [selectedFilms],
   );
 
   const canGoStep2 = selectedFilms.length >= 3;
@@ -55,13 +52,12 @@ export default function OnboardingPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     try {
-      const shownIds = JSON.parse(localStorage.getItem("cinedna:shownFilmIds") || "[]");
       const payload = {
-        films: selectedFilmTitles,
+        films: selectedFilms,
         mood,
         era: era || t.eras[0],
         lang,
-        excludeIds: shownIds,
+        excludeIds: getShownIds(),
       };
 
       const response = await fetch("/api/recommend", {
@@ -75,38 +71,13 @@ export default function OnboardingPage() {
         throw new Error(data?.error || t.recommend_fail);
       }
 
-      const resultPayload = {
+      saveResult({
         ...data,
-        mood,
-        era,
-        inputFilms: selectedFilmTitles,
+        mood: payload.mood,
+        era: payload.era,
+        inputFilms: selectedFilms,
         createdAt: new Date().toISOString(),
-      };
-      const historyEntry = {
-        film: data.film,
-        dnaType: data.dnaName,
-        dnaKey: data.dnaKey,
-        dnaName: data.dnaName,
-        dnaDesc: data.dnaDesc,
-        dnaSecondary: data?.dnaSecondary || null,
-        dnaConfidence: data?.dnaConfidence ?? 100,
-        mood,
-        era,
-        why: data?.film?.why || "",
-        inputFilms: selectedFilmTitles,
-        timestamp: new Date().toISOString(),
-      };
-
-      localStorage.setItem("cinedna:lastResult", JSON.stringify(resultPayload));
-      if (data?.film?.id) {
-        const nextShown = Array.from(new Set([data.film.id, ...shownIds]));
-        localStorage.setItem("cinedna:shownFilmIds", JSON.stringify(nextShown));
-      }
-
-      const prevHistory = JSON.parse(localStorage.getItem("cinedna_history") || localStorage.getItem("cinedna:history") || "[]");
-      const nextHistory = [historyEntry, ...prevHistory].slice(0, 50);
-      localStorage.setItem("cinedna_history", JSON.stringify(nextHistory));
-      localStorage.setItem("cinedna:history", JSON.stringify(nextHistory));
+      });
 
       router.push("/result");
     } catch (err) {
@@ -130,6 +101,7 @@ export default function OnboardingPage() {
         {step < 4 && (
           <div
             style={{
+              marginTop: "34px", // clears the fixed back button
               marginBottom: "18px",
               color: "var(--mu)",
               fontFamily: "var(--font-dm-mono), monospace",
