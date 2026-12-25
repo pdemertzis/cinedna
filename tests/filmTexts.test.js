@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { handwrittenText, reasonFor, shortSynopsis } from "@/lib/filmTexts";
+import { MOODS } from "@/lib/moods";
 
 const oldboy = { id: 1, title: "Oldboy", titleEn: "Oldboy", year: 2003 };
 
@@ -15,24 +16,25 @@ describe("handwrittenText", () => {
 });
 
 describe("shortSynopsis", () => {
-  it("never puts an English synopsis in the Greek page", () => {
-    expect(shortSynopsis("A long journey changes two men forever.", "el")).toBeNull();
-  });
-
   it("keeps whole sentences", () => {
-    expect(shortSynopsis("Ο Τζ. Ρ. Σμιθ φεύγει. Δεν γυρίζει ποτέ.", "el")).toBe("Ο Τζ. Ρ. Σμιθ φεύγει. Δεν γυρίζει ποτέ.");
-    expect(shortSynopsis(`First one. ${"Very long second sentence ".repeat(10)}.`, "en")).toBe("First one.");
+    expect(shortSynopsis("Ο Τζ. Ρ. Σμιθ φεύγει. Δεν γυρίζει ποτέ.")).toBe("Ο Τζ. Ρ. Σμιθ φεύγει. Δεν γυρίζει ποτέ.");
+    expect(shortSynopsis(`First one. ${"Very long second sentence ".repeat(10)}.`)).toBe("First one.");
   });
 });
 
 describe("reasonFor", () => {
   const signals = { directors: new Map([["Lynch", "Eraserhead"]]), similar: new Map([[7, { sources: ["Alien"] }]]) };
-  const options = { pick: "safe", dnaName: "Θερινό Σινεμά", screening: "Σβηστά Φώτα", lang: "el" };
+  const options = { kind: "safe", dnaKey: "summer", screeningKey: "summer", mood: MOODS[0], lang: "el" };
 
   it("names the real connection, strongest first", () => {
     expect(reasonFor({ id: 7, director: "Lynch" }, signals, options)).toContain("Eraserhead");
     expect(reasonFor({ id: 7 }, signals, options)).toContain("Alien");
     expect(reasonFor({ id: 8 }, signals, options)).toContain("Θερινό Σινεμά");
-    expect(reasonFor({ id: 8 }, signals, { ...options, pick: "surprise" })).toContain("Σβηστά Φώτα");
+  });
+
+  it("does not claim a film fits the visitor's screening when it belongs to another", () => {
+    const other = { ...options, screeningKey: "midnight" };
+    expect(reasonFor({ id: 8 }, signals, other)).toBe(MOODS[0].el.reason);
+    expect(reasonFor({ id: 8 }, signals, { ...other, kind: "surprise" })).toContain("Μεταμεσονύκτια");
   });
 });
