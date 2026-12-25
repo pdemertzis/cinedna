@@ -1,3 +1,4 @@
+import { SOCIAL_POSTING_ENABLED } from "@/lib/features";
 import { DNA_ORDER, postToAll } from "@/lib/social";
 import { DNA_TYPES } from "@/lib/dna";
 
@@ -9,6 +10,10 @@ export async function GET(request) {
   // Fail closed: without a secret this endpoint would let anyone publish.
   if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  if (!SOCIAL_POSTING_ENABLED) {
+    return Response.json({ ok: true, skipped: "Social posting is switched off." });
   }
 
   try {

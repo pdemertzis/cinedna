@@ -1,7 +1,12 @@
+import { SOCIAL_POSTING_ENABLED } from "@/lib/features";
 import { postToAll } from "@/lib/social";
 import { rateLimit } from "@/lib/rateLimit";
 
 export async function POST(request) {
+  if (!SOCIAL_POSTING_ENABLED) {
+    return Response.json({ error: "Social posting is switched off." }, { status: 503 });
+  }
+
   try {
     const body = await request.json();
     const { secret, dnaKey, dnaName, dnaDesc, filmTitle, lang, platforms } = body;

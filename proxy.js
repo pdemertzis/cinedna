@@ -1,6 +1,9 @@
+import { NextResponse } from "next/server";
+import { ACCOUNTS_ENABLED } from "@/lib/features";
 import { updateSession } from "@/lib/supabase/middleware";
 
 export async function proxy(request) {
+  if (!ACCOUNTS_ENABLED) return NextResponse.next();
   return await updateSession(request);
 }
 

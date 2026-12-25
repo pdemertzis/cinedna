@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getDNAStrings } from "@/lib/dna";
 import TopBackButton from "@/components/TopBackButton";
+import { ACCOUNTS_ENABLED } from "@/lib/features";
 import { getHistory } from "@/lib/storage";
 import { useLanguage } from "@/lib/LanguageContext";
 import { createClient } from "@/lib/supabase/client";
@@ -38,6 +39,7 @@ export default function ProfilePage() {
   }, []);
 
   useEffect(() => {
+    if (!ACCOUNTS_ENABLED) return undefined;
     const supabase = createClient();
     supabase.auth.getSession().then(({ data }) => {
       setUser(data?.session?.user ?? null);
@@ -99,7 +101,7 @@ export default function ProfilePage() {
           </button>
         </div>
 
-        {!user && (
+        {ACCOUNTS_ENABLED && !user && (
           <div
             style={{
               border: "1px solid var(--br)",
