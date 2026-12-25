@@ -19,17 +19,11 @@ const dmMono = DM_Mono({
 });
 
 export const metadata = {
-  // Domain-agnostic base/canonical URL, sourced from NEXT_PUBLIC_SITE_URL.
+  // Canonical URLs live on the pages: set here, every page would claim to be
+  // the home page. Domain-agnostic base URL, sourced from NEXT_PUBLIC_SITE_URL.
   metadataBase: new URL(SITE_URL),
   title: "CineDNA — Ανακάλυψε το κινηματογραφικό σου DNA",
   description: "Βάλε 3 ταινίες που αγαπάς και ανακάλυψε το κινηματογραφικό σου DNA. Προσωποποιημένες προτάσεις ταινιών που δεν θα έβρισκες μόνος σου.",
-  alternates: {
-    canonical: SITE_URL,
-    languages: {
-      el: SITE_URL,
-      en: `${SITE_URL}?lang=en`,
-    },
-  },
   openGraph: {
     title: "CineDNA — Ανακάλυψε το κινηματογραφικό σου DNA",
     description: "Βάλε 3 ταινίες που αγαπάς και ανακάλυψε το κινηματογραφικό σου DNA.",
@@ -37,6 +31,7 @@ export const metadata = {
     siteName: "CineDNA",
     locale: "el_GR",
     type: "website",
+    images: [{ url: "/api/og/default", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",

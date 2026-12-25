@@ -3,12 +3,13 @@ import { kv } from "@vercel/kv";
 import * as Sentry from "@sentry/nextjs";
 import { DNA_TYPES, computeDNA, getDNAStrings } from "@/lib/dna";
 import {
-  searchFilm,
-  getFilmById,
+  addCredits,
   buildCandidatePool,
+  collectSignals,
+  getFilmById,
+  getInputFilm,
   getWatchOptionsForCountry,
-  getInputFilmSignals,
-  getSimilarFilms,
+  preferWellRated,
   scoreCandidate,
   weightedRandomPick,
 } from "@/lib/tmdb";
@@ -19,6 +20,50 @@ import { createClient } from "@/lib/supabase/server";
 import { saveRecommendation, updateDnaType, addWatchedFilm } from "@/lib/supabase/db";
 
 const POOL_TTL_SECONDS = 21600; // 6 hours
+const SHORTLIST = 30; // best matches by cheap signals
+const MAX_INPUT_FILMS = 5;
+
+const ERRORS = {
+  rate_limited: {
+    status: 429,
+    el: "Πολλά αιτήματα μαζί. Δοκίμασε ξανά σε ένα λεπτό.",
+    en: "Too many requests. Please try again in a minute.",
+  },
+  no_films: {
+    status: 400,
+    el: "Δεν αναγνωρίσαμε τις ταινίες σου. Διάλεξέ τες από τη λίστα.",
+    en: "We couldn't recognise your films. Please pick them from the list.",
+  },
+  seen_everything: {
+    status: 404,
+    el: "Δεν βρέθηκε νέα ταινία για αυτή την εποχή. Δοκίμασε άλλη.",
+    en: "No new film found for this era. Try a different one.",
+  },
+  failed: {
+    status: 500,
+    el: "Κάτι πήγε στραβά. Δοκίμασε ξανά.",
+    en: "Something went wrong. Please try again.",
+  },
+};
+
+function fail(code, lang) {
+  const { status, ...text } = ERRORS[code];
+  return NextResponse.json({ code, error: text[lang] }, { status });
+}
+
+// Accepts the current { id, title } shape and the bare titles that results
+// saved by older versions still send on reroll.
+function parseFilms(films) {
+  if (!Array.isArray(films)) return [];
+  return films
+    .slice(0, MAX_INPUT_FILMS)
+    .map((film) => (typeof film === "string" ? { title: film } : film))
+    .map((film) => ({
+      id: Number.isInteger(film?.id) && film.id > 0 ? film.id : null,
+      title: typeof film?.title === "string" ? film.title.slice(0, 200) : "",
+    }))
+    .filter((film) => film.id || film.title.trim());
+}
 
 function parseEraToRange(era) {
   switch (era) {
@@ -34,28 +79,7 @@ function parseEraToRange(era) {
 }
 
 function getPoolCacheKey(dnaKey, yearFrom, yearTo) {
-  return `pool:${dnaKey}:${yearFrom || "any"}:${yearTo || "any"}`;
-}
-
-// Only the fields the recommend flow actually reads from a pooled film are
-// cached — full TMDB film objects would bloat the KV store for no benefit,
-// since getFilmById is always called again for the picked film's full detail.
-function toMinimalFilm(film) {
-  return {
-    id: film.id,
-    title: film.title,
-    year: film.year,
-    poster_path: film.poster ? film.poster.replace("https://image.tmdb.org/t/p/w500", "") : null,
-  };
-}
-
-function fromMinimalFilm(entry) {
-  return {
-    id: entry.id,
-    title: entry.title,
-    year: entry.year,
-    poster: entry.poster_path ? `https://image.tmdb.org/t/p/w500${entry.poster_path}` : null,
-  };
+  return `pool:v2:${dnaKey}:${yearFrom || "any"}:${yearTo || "any"}`;
 }
 
 async function getOrBuildPool(dnaKey, dna, yearFrom, yearTo, era) {
@@ -64,7 +88,7 @@ async function getOrBuildPool(dnaKey, dna, yearFrom, yearTo, era) {
   try {
     const cached = await kv.get(cacheKey);
     if (Array.isArray(cached) && cached.length > 0) {
-      return cached.map(fromMinimalFilm);
+      return cached;
     }
   } catch (error) {
     // KV unavailable — fall through to a fresh build instead of failing the request.
@@ -72,10 +96,12 @@ async function getOrBuildPool(dnaKey, dna, yearFrom, yearTo, era) {
     Sentry.captureException(error);
   }
 
-  const pool = await buildCandidatePool(dna.tmdb_genres, yearFrom, yearTo, era);
+  const pool = await buildCandidatePool(dna.pool_queries, yearFrom, yearTo, era);
+
+  if (pool.length === 0) return pool;
 
   try {
-    await kv.set(cacheKey, pool.map(toMinimalFilm), { ex: POOL_TTL_SECONDS });
+    await kv.set(cacheKey, pool, { ex: POOL_TTL_SECONDS });
   } catch (error) {
     // Caching is best-effort; the request still succeeds without it.
     console.error("recommend: kv.set failed, continuing without cache:", error);
@@ -86,144 +112,75 @@ async function getOrBuildPool(dnaKey, dna, yearFrom, yearTo, era) {
 }
 
 export async function POST(request) {
-  const { success } = await rateLimit(getIdentifier(request), { limit: 60, windowSeconds: 60 });
-  if (!success) {
-    return NextResponse.json(
-      { error: "Too many requests. Please wait a few minutes." },
-      { status: 429 }
-    );
-  }
-
+  let lang = "el";
   try {
-    const body = await request.json();
-    const films = Array.isArray(body?.films) ? body.films : [];
-    const mood  = typeof body?.mood === "string" ? body.mood : "";
-    const era   = typeof body?.era  === "string" ? body.era  : "";
-    const lang  = body?.lang === "en" ? "en" : "el";
+    const body = await request.json().catch(() => ({}));
+    lang = body?.lang === "en" ? "en" : "el";
+
+    const { success } = await rateLimit(`recommend:${getIdentifier(request)}`, {
+      limit: 60,
+      windowSeconds: 60,
+    });
+    if (!success) return fail("rate_limited", lang);
+
+    const films = parseFilms(body?.films);
+    const mood = typeof body?.mood === "string" ? body.mood : "";
+    const era = typeof body?.era === "string" ? body.era : "";
     // Country code for watch providers (default based on language)
-    const country = typeof body?.country === "string"
+    const country = /^[a-z]{2}$/i.test(body?.country ?? "")
       ? body.country.toUpperCase()
       : (lang === "el" ? "GR" : "US");
+    const excludeIds = Array.isArray(body?.excludeIds) ? body.excludeIds.map(Number) : [];
+    const lockedDnaKey = Object.hasOwn(DNA_TYPES, body?.lockedDnaKey ?? "")
+      ? body.lockedDnaKey
+      : null;
 
-    const excludeIds = Array.isArray(body?.excludeIds)
-      ? body.excludeIds.map((id) => Number(id)).filter(Number.isFinite)
-      : [];
-    const lockedDnaKey =
-      typeof body?.lockedDnaKey === "string" && DNA_TYPES[body.lockedDnaKey]
-        ? body.lockedDnaKey
-        : null;
-
-    if (films.length === 0) {
-      return NextResponse.json(
-        { error: "Please provide at least one film title." },
-        { status: 400 }
-      );
+    // One unavailable film must not sink the request; all of them means TMDB
+    // is down, which is our problem and not the visitor's choice of films.
+    const lookups = await Promise.allSettled(films.map(getInputFilm));
+    const inputFilms = lookups.map((lookup) => lookup.value).filter(Boolean);
+    if (inputFilms.length === 0) {
+      const failed = lookups.find((lookup) => lookup.status === "rejected");
+      if (failed) throw failed.reason;
+      return fail("no_films", lang);
     }
 
-    // Identify user's films to get TMDB IDs for exclusion
-    const identifiedFilms = [];
-    for (const title of films) {
-      const match = await searchFilm(title);
-      if (match?.id) identifiedFilms.push(match);
-    }
-
-    const alreadyGivenIds = new Set([
-      ...identifiedFilms.map((f) => f.id),
-      ...excludeIds,
-    ]);
-
-    // Compute or reuse DNA. When a DNA is locked (reroll), there is no fresh
-    // computation, so confidence/secondary fall back to a single-archetype result.
-    let dnaKey = lockedDnaKey;
-    let dnaSecondary = null;
-    let dnaConfidence = 100;
-    if (!dnaKey) {
-      const dnaResult = await computeDNA(
-        identifiedFilms.map((f) => f.title),
-        mood,
-        era,
-      );
-      dnaKey = dnaResult.primary.key;
-      dnaSecondary = dnaResult.secondary
-        ? { key: dnaResult.secondary.key, name_el: dnaResult.secondary.name_el, name_en: dnaResult.secondary.name_en }
-        : null;
-      dnaConfidence = dnaResult.confidence;
-    }
-
+    const computed = computeDNA(inputFilms.map((film) => film.genreIds), mood, era);
+    const dnaKey = lockedDnaKey ?? computed.primary.key;
     const dna = DNA_TYPES[dnaKey];
     const { yearFrom, yearTo } = parseEraToRange(era);
 
-    // Get or build the candidate pool (cached in KV after first build)
+    const signals = collectSignals(inputFilms);
     const pool = await getOrBuildPool(dnaKey, dna, yearFrom, yearTo, era);
 
-    // Filter out films user has already seen
-    if (pool.length === 0) {
-      return NextResponse.json(
-        { error: "No films found for this DNA type right now. Please try again." },
-        { status: 404 }
-      );
+    // Candidates: the archetype's pool plus films similar to the input ones
+    // that fit the archetype and era but were not in the pool.
+    const candidates = new Map(pool.map((film) => [film.id, film]));
+    for (const { film } of signals.similar.values()) {
+      const fits =
+        (film.vote_average ?? 0) >= 6.5 &&
+        film.year >= (yearFrom ?? 0) &&
+        film.year <= (yearTo ?? Infinity) &&
+        film.genreIds.some((id) => dna.tmdb_genres.includes(id));
+      if (fits && !candidates.has(film.id)) candidates.set(film.id, film);
     }
+    [...inputFilms.map((film) => film.id), ...excludeIds].forEach((id) => candidates.delete(id));
+    if (candidates.size === 0) return fail("seen_everything", lang);
 
-    const available = pool.filter((f) => !alreadyGivenIds.has(f.id));
+    // Shortlist on what we already know, then look up director and keywords
+    // only for those and pick. Shuffle first: ties are the norm, and the pool
+    // is ordered by rating, so the same few films would always win.
+    const byScore = (list) =>
+      list
+        .map((film) => ({ ...film, score: scoreCandidate(film, signals), tie: Math.random() }))
+        .sort((a, b) => b.score - a.score || b.tie - a.tie);
+    const all = [...candidates.values()];
+    const wellRated = new Set(preferWellRated(all, SHORTLIST));
+    const eligible = all.filter((film) => wellRated.has(film) || signals.similar.has(film.id));
+    const shortlist = byScore(eligible).slice(0, SHORTLIST);
+    const picked = weightedRandomPick(byScore(await addCredits(shortlist)));
 
-    if (available.length === 0) {
-      return NextResponse.json(
-        { error: "No new recommendation found. You have seen everything!" },
-        { status: 404 }
-      );
-    }
-
-    // Phase 2: Hybrid ranking — blend the DNA pool with director/keyword/decade
-    // signals from the input films plus a similarity pool (25% weight), then
-    // weighted-random pick from the top scored candidates. Any failure in the
-    // new TMDB calls falls back to the original pure-random pick below.
-    let picked = null;
-    let signals = null;
-    let similarityMap = null;
-    try {
-      const inputFilmIds = identifiedFilms.map((f) => f.id).filter(Boolean);
-
-      // Phase 2: 1. Πάρε signals από τις ταινίες εισόδου
-      signals = await getInputFilmSignals(inputFilmIds);
-
-      // Phase 2: 2. Πάρε similarity pool (25%)
-      similarityMap = await getSimilarFilms(inputFilmIds);
-
-      // Phase 2: 3. Score όλα τα candidates από το DNA pool
-      const scored = available.map((film) => ({
-        ...film,
-        score: scoreCandidate(film, signals, similarityMap),
-      }));
-
-      // Phase 2: 4. Πάρε top 30 by score
-      const top30 = scored
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 30);
-
-      // Phase 2b: Φιλτράρισμα top30 με ελάχιστο vote_average, χαλαρώνοντας
-      // το κατώφλι αν δεν απομείνουν αρκετές ταινίες (>= 5).
-      let voteFiltered = top30.filter((film) => (film.vote_average ?? 0) >= 7.5);
-      if (voteFiltered.length < 5) {
-        voteFiltered = top30.filter((film) => (film.vote_average ?? 0) >= 7.0);
-      }
-      if (voteFiltered.length < 5) {
-        voteFiltered = top30;
-      }
-
-      // Phase 2: 5. Weighted random από το φιλτραρισμένο top 30
-      picked = weightedRandomPick(voteFiltered);
-    } catch (error) {
-      Sentry.captureException(error);
-      picked = null;
-    }
-
-    // Phase 2: fallback to pure random if hybrid ranking failed or produced nothing
-    if (!picked) {
-      picked = available[Math.floor(Math.random() * available.length)];
-    }
-
-    // Fetch full details in user's language (getFilmById handles language fix)
-    const full = picked.id ? await getFilmById(picked.id, lang) : null;
+    const full = await getFilmById(picked.id, lang);
     const { name: dnaName, desc: dnaDesc } = getDNAStrings(dnaKey, lang);
 
     // Extract watch providers for user's country
@@ -232,40 +189,28 @@ export async function POST(request) {
       : null;
 
     const filmForResponse = {
-      id:       full?.id       ?? picked.id       ?? null,
-      title:    full?.title    ?? picked.title,
-      year:     full?.year     ?? picked.year      ?? null,
-      director: full?.director ?? picked.director  ?? null,
-      poster:   full?.poster   ?? picked.poster    ?? null,
-      overview: full?.overview ?? picked.overview  ?? "",
-      tagline:  full?.tagline  ?? "",
-      watchOptions: watchOptions,
+      id: full.id,
+      title: full.title,
+      year: full.year,
+      director: full.director,
+      poster: full.poster,
+      overview: full.overview,
+      tagline: full.tagline,
+      watchOptions,
       watchCountry: country,
     };
 
-    // Build human-readable match reasons from the same director/keyword/similarity
-    // signals used by the hybrid ranking, so the "why" text can reference what
-    // actually connected this pick to the user's input films.
+    // What actually connects this pick to the user's films, for the "why" text.
     const matchReasons = [];
-    if (full?.director && signals?.directors?.has(full.director)) {
+    if (full.director && signals.directors.has(full.director)) {
       matchReasons.push({ type: "director", director: full.director });
     }
-    if (Array.isArray(full?.keywordIds) && signals?.keywordIds?.size) {
-      const sharedKeywordIds = full.keywordIds.filter((id) => signals.keywordIds.has(id));
-      if (sharedKeywordIds.length > 0) {
-        const keywords = sharedKeywordIds
-          .map((id) => signals.keywordNames?.get(id))
-          .filter(Boolean);
-        if (keywords.length > 0) matchReasons.push({ type: "keyword", keywords });
-      }
-    }
-    const similarEntry = similarityMap?.get(filmForResponse.id);
-    if (similarEntry?.sourceIds?.length) {
-      const sourceTitles = similarEntry.sourceIds
-        .map((id) => identifiedFilms.find((f) => f.id === id)?.title)
-        .filter(Boolean);
-      if (sourceTitles.length > 0) matchReasons.push({ type: "similar", films: sourceTitles });
-    }
+    const sharedKeywords = full.keywordIds
+      .map((id) => signals.keywords.get(id))
+      .filter(Boolean);
+    if (sharedKeywords.length > 0) matchReasons.push({ type: "keyword", keywords: sharedKeywords });
+    const similarTo = signals.similar.get(full.id)?.sources;
+    if (similarTo) matchReasons.push({ type: "similar", films: similarTo });
     filmForResponse.matchReasons = matchReasons;
 
     // Check curated descriptions first (keyed by TMDB film ID as string).
@@ -278,7 +223,7 @@ export async function POST(request) {
     filmForResponse.why = curatedDescription
       ? curatedDescription
       : generateWhy(
-          filmForResponse,
+          { ...filmForResponse, titleEn: full.titleEn },
           dna,
           mood,
           lang,
@@ -302,7 +247,7 @@ export async function POST(request) {
         });
         await updateDnaType(supabase, dnaKey);
         await Promise.all(
-          identifiedFilms.map((f) =>
+          inputFilms.map((f) =>
             addWatchedFilm(supabase, { filmId: f.id, filmTitle: f.title, filmPoster: f.poster, filmYear: f.year })
           )
         );
@@ -315,19 +260,21 @@ export async function POST(request) {
       dnaKey,
       dnaName,
       dnaDesc,
-      dnaSecondary,
-      dnaConfidence,
-      dnaExplanation: { el: dna.explanation_el, en: dna.explanation_en },
+      // On reroll the archetype is locked, and the page keeps these two as
+      // they were first shown.
+      dnaSecondary: !lockedDnaKey && computed.secondary
+        ? {
+            key: computed.secondary.key,
+            name_el: computed.secondary.name,
+            name_en: computed.secondary.name_en,
+          }
+        : null,
+      dnaConfidence: lockedDnaKey ? null : computed.confidence,
       film: filmForResponse,
-      poolSize: pool.length,
-      availableCount: available.length,
     });
   } catch (error) {
     console.error("recommend error:", error);
     Sentry.captureException(error);
-    return NextResponse.json(
-      { error: "Προέκυψε σφάλμα. Παρακαλώ δοκίμασε ξανά." },
-      { status: 500 }
-    );
+    return fail("failed", lang);
   }
 }

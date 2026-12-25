@@ -1,32 +1,13 @@
 import { SITE_URL } from "@/lib/siteUrl";
 
-export default function sitemap() {
-  const lastModified = new Date();
+const PAGES = [
+  { path: "/", priority: 1.0 },
+  { path: "/?lang=en", priority: 1.0 },
+  { path: "/onboarding", priority: 0.8 },
+  { path: "/privacy", priority: 0.3 },
+  { path: "/terms", priority: 0.3 },
+];
 
-  return [
-    {
-      url: `${SITE_URL}/`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: `${SITE_URL}/onboarding`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/profile`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-    {
-      url: `${SITE_URL}/privacy`,
-      lastModified,
-      changeFrequency: "weekly",
-      priority: 0.8,
-    },
-  ];
+export default function sitemap() {
+  return PAGES.map(({ path, priority }) => ({ url: `${SITE_URL}${path}`, priority }));
 }

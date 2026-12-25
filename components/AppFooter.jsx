@@ -49,6 +49,20 @@ export default function AppFooter() {
       >
         Privacy Policy
       </Link>
+      <Link
+        href="/terms"
+        style={{
+          fontFamily: "var(--font-dm-mono), monospace",
+          fontSize: "10px",
+          color: "#444",
+          letterSpacing: "0.05em",
+          textDecoration: "none",
+          borderBottom: "1px solid #2a2a2a",
+          paddingBottom: "1px",
+        }}
+      >
+        Terms
+      </Link>
     </footer>
   );
 }

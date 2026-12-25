@@ -7,7 +7,7 @@ const content = {
   el: {
     lang: "Ελληνικά",
     title: "Πολιτική Απορρήτου",
-    subtitle: "Τελευταία ενημέρωση: Ιούνιος 2025",
+    subtitle: "Τελευταία ενημέρωση: Δεκέμβριος 2026",
     intro:
       "Σεβόμαστε τα δεδομένα σου. Αυτή η πολιτική εξηγεί τι μαζεύουμε, γιατί, και πώς μπορείς να τα διαγράψεις.",
     sections: [
@@ -20,7 +20,9 @@ const content = {
         body: `Συλλέγουμε **μόνο** αυτά που χρειάζονται για τη λειτουργία της εφαρμογής:
 
 **Αν χρησιμοποιείς χωρίς λογαριασμό (ανώνυμα):**
-• Τα αποτελέσματα DNA και οι προτάσεις αποθηκεύονται αποκλειστικά στο localStorage του browser σου — δεν αποστέλλονται πουθενά.
+• Οι ταινίες, η διάθεση και η εποχή που επιλέγεις στέλνονται στον server μας για να υπολογιστεί η πρόταση. Δεν τις αποθηκεύουμε σε βάση δεδομένων.
+• Τα αποτελέσματα DNA και το ιστορικό σου αποθηκεύονται μόνο στο localStorage του browser σου.
+• Η διεύθυνση IP σου κρατιέται για περίπου ένα λεπτό, για προστασία από κατάχρηση.
 
 **Αν δημιουργήσεις λογαριασμό (Google OAuth ή magic link):**
 • Email address (για ταυτοποίηση)
@@ -46,7 +48,7 @@ const content = {
       },
       {
         title: "5. Υποεπεξεργαστές & υποδομή",
-        body: `Για τη λειτουργία της εφαρμογής χρησιμοποιούμε:\n\n• **Supabase** (Frankfurt, EU) — authentication και βάση δεδομένων. GDPR-compliant, ISO 27001.\n• **Vercel** (EU edge nodes) — hosting. Δεν αποθηκεύει user data. GDPR-compliant.\n• **TMDB** — δεδομένα ταινιών. Δεν λαμβάνει προσωπικά δεδομένα χρηστών.\n• **Meta / LinkedIn** — αυτόματη δημοσίευση περιεχομένου της εφαρμογής (posts). Δεν κοινοποιούνται δεδομένα χρηστών.\n\nΌλα τα δεδομένα αποθηκεύονται εντός ΕΕ.`,
+        body: `Για τη λειτουργία της εφαρμογής χρησιμοποιούμε:\n\n• **Supabase** (Frankfurt, EU) — authentication και βάση δεδομένων. GDPR-compliant, ISO 27001.\n• **Vercel** (EU edge nodes) — hosting. Δεν αποθηκεύει user data. GDPR-compliant.\n• **TMDB** — δεδομένα ταινιών. Δεν λαμβάνει προσωπικά δεδομένα χρηστών.\n• **Upstash** — προσωρινή μνήμη και όρια χρήσης (διεύθυνση IP για περίπου ένα λεπτό).\n• **Sentry** — καταγραφή τεχνικών σφαλμάτων.\n• **Meta / LinkedIn** — αυτόματη δημοσίευση περιεχομένου της εφαρμογής (posts). Δεν κοινοποιούνται δεδομένα χρηστών.\n\nΤα δεδομένα λογαριασμού αποθηκεύονται εντός ΕΕ.`,
       },
       {
         title: "6. Cookies & Tracking",
@@ -54,11 +56,11 @@ const content = {
       },
       {
         title: "7. Τα δικαιώματά σου (GDPR)",
-        body: `Ως χρήστης εντός ΕΕ/ΕΟΧ έχεις δικαίωμα:\n\n• **Πρόσβασης** — να ζητήσεις αντίγραφο των δεδομένων σου.\n• **Διόρθωσης** — να διορθώσεις ανακριβή δεδομένα.\n• **Διαγραφής** — να ζητήσεις οριστική διαγραφή του λογαριασμού και όλων των δεδομένων σου (μπορείς να το κάνεις και μόνος σου από τις ρυθμίσεις).\n• **Φορητότητας** — να λάβεις τα δεδομένα σου σε μορφή JSON.\n• **Εναντίωσης** — να αντιταχθείς στην επεξεργασία βάσει εννόμου συμφέροντος.\n• **Ανάκλησης συγκατάθεσης** — οποτεδήποτε, χωρίς αιτιολογία.\n\nΓια άσκηση δικαιωμάτων: pdemertzis@gmail.com — απάντηση εντός 30 ημερών.\n\nΈχεις επίσης δικαίωμα καταγγελίας στην **Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα** (dpa.gr).`,
+        body: `Ως χρήστης εντός ΕΕ/ΕΟΧ έχεις δικαίωμα:\n\n• **Πρόσβασης** — να ζητήσεις αντίγραφο των δεδομένων σου.\n• **Διόρθωσης** — να διορθώσεις ανακριβή δεδομένα.\n• **Διαγραφής** — να ζητήσεις οριστική διαγραφή του λογαριασμού και όλων των δεδομένων σου με email στην παρακάτω διεύθυνση.\n• **Φορητότητας** — να λάβεις τα δεδομένα σου σε μορφή JSON.\n• **Εναντίωσης** — να αντιταχθείς στην επεξεργασία βάσει εννόμου συμφέροντος.\n• **Ανάκλησης συγκατάθεσης** — οποτεδήποτε, χωρίς αιτιολογία.\n\nΓια άσκηση δικαιωμάτων: pdemertzis@gmail.com — απάντηση εντός 30 ημερών.\n\nΈχεις επίσης δικαίωμα καταγγελίας στην **Αρχή Προστασίας Δεδομένων Προσωπικού Χαρακτήρα** (dpa.gr).`,
       },
       {
         title: "8. Διατήρηση δεδομένων",
-        body: `• Δεδομένα λογαριασμού: διατηρούνται όσο ο λογαριασμός είναι ενεργός.\n• Ανενεργοί λογαριασμοί (>24 μήνες χωρίς σύνδεση): διαγράφονται αυτόματα μετά από ειδοποίηση.\n• Ανώνυμα (localStorage): δεν φτάνουν ποτέ σε server — διαγράφονται αν σβήσεις το history του browser σου.`,
+        body: `• Δεδομένα λογαριασμού: διατηρούνται όσο ο λογαριασμός είναι ενεργός.\n• Μπορείς να ζητήσεις διαγραφή οποτεδήποτε.\n• Ιστορικό χωρίς λογαριασμό (localStorage): μένει στη συσκευή σου — διαγράφεται αν σβήσεις το history του browser σου.`,
       },
       {
         title: "9. Ασφάλεια",
@@ -77,7 +79,7 @@ const content = {
   en: {
     lang: "English",
     title: "Privacy Policy",
-    subtitle: "Last updated: June 2025",
+    subtitle: "Last updated: December 2026",
     intro:
       "We respect your data. This policy explains what we collect, why, and how you can delete it.",
     sections: [
@@ -90,7 +92,9 @@ const content = {
         body: `We collect **only** what is necessary to operate the app:
 
 **If you use without an account (anonymously):**
-• DNA results and film suggestions are stored exclusively in your browser's localStorage — nothing is sent to our servers.
+• The films, mood and era you choose are sent to our server to work out your recommendation. We do not store them in a database.
+• Your DNA results and history are stored only in your browser's localStorage.
+• Your IP address is kept for about one minute, to prevent abuse.
 
 **If you create an account (Google OAuth or magic link):**
 • Email address (for authentication)
@@ -116,7 +120,7 @@ const content = {
       },
       {
         title: "5. Sub-processors & Infrastructure",
-        body: `To operate the app we use:\n\n• **Supabase** (Frankfurt, EU) — authentication and database. GDPR-compliant, ISO 27001.\n• **Vercel** (EU edge nodes) — hosting. Does not store user data. GDPR-compliant.\n• **TMDB** — film data. Does not receive personal user data.\n• **Meta / LinkedIn** — automated publishing of app content (posts). No user data is shared.\n\nAll data is stored within the EU.`,
+        body: `To operate the app we use:\n\n• **Supabase** (Frankfurt, EU) — authentication and database. GDPR-compliant, ISO 27001.\n• **Vercel** (EU edge nodes) — hosting. Does not store user data. GDPR-compliant.\n• **TMDB** — film data. Does not receive personal user data.\n• **Upstash** — caching and rate limiting (IP address for about one minute).\n• **Sentry** — technical error logging.\n• **Meta / LinkedIn** — automated publishing of app content (posts). No user data is shared.\n\nAccount data is stored within the EU.`,
       },
       {
         title: "6. Cookies & Tracking",
@@ -124,11 +128,11 @@ const content = {
       },
       {
         title: "7. Your Rights (GDPR)",
-        body: `As a user within the EU/EEA you have the right to:\n\n• **Access** — request a copy of your data.\n• **Rectification** — correct inaccurate data.\n• **Erasure** — request permanent deletion of your account and all data (you can also do this yourself in settings).\n• **Portability** — receive your data in JSON format.\n• **Objection** — object to processing based on legitimate interest.\n• **Withdrawal of consent** — at any time, without justification.\n\nTo exercise your rights: pdemertzis@gmail.com — response within 30 days.\n\nYou also have the right to lodge a complaint with the **Hellenic Data Protection Authority** (dpa.gr).`,
+        body: `As a user within the EU/EEA you have the right to:\n\n• **Access** — request a copy of your data.\n• **Rectification** — correct inaccurate data.\n• **Erasure** — request permanent deletion of your account and all data by emailing the address below.\n• **Portability** — receive your data in JSON format.\n• **Objection** — object to processing based on legitimate interest.\n• **Withdrawal of consent** — at any time, without justification.\n\nTo exercise your rights: pdemertzis@gmail.com — response within 30 days.\n\nYou also have the right to lodge a complaint with the **Hellenic Data Protection Authority** (dpa.gr).`,
       },
       {
         title: "8. Data Retention",
-        body: `• Account data: retained while the account is active.\n• Inactive accounts (>24 months without login): automatically deleted after notification.\n• Anonymous (localStorage): never reaches our servers — deleted when you clear your browser history.`,
+        body: `• Account data: retained while the account is active.\n• You can request deletion at any time.\n• History without an account (localStorage): stays on your device — deleted when you clear your browser history.`,
       },
       {
         title: "9. Security",
