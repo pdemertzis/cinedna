@@ -1,27 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { track } from "@vercel/analytics";
 import { useLanguage } from "@/lib/LanguageContext";
+import { getDNAStrings } from "@/lib/dna";
 
 const HOW_STEPS = {
   el: [
-    { n: "01", title: "Επιλέγεις τρεις ταινίες (ή περισσότερες)", desc: "Τρεις τουλάχιστον — κάθε επιπλέον ταινία βελτιώνει την ακρίβεια του αποτελέσματος." },
-    { n: "02", title: "Ορίζεις διάθεση και εποχή", desc: "Τι ψάχνεις απόψε; Ηρεμία, πρόκληση, απόδραση; Από ποια δεκαετία;" },
-    { n: "03", title: "Ανακαλύπτεις το DNA σου", desc: "Ο αλγόριθμος αναλύει τα είδη και την αισθητική σου και βρίσκει τον κινηματογραφικό σου τύπο — από 12 διαφορετικά profiles." },
-    { n: "04", title: "Παίρνεις μια σύσταση", desc: "Μια ταινία που δεν θα έβρισκες μόνος σου. Μπορείς να ζητάς νέες — μέχρι 50 — χωρίς να επαναλαμβάνεται καμία." },
+    { n: "1", title: "Διαλέγεις ταινίες", desc: "Από τρεις ως πέντε που αγαπάς." },
+    { n: "2", title: "Λες τι ψάχνεις απόψε", desc: "Ηρεμία, ένταση, απόδραση ή κάτι άλλο." },
+    { n: "3", title: "Βλέπεις το DNA σου", desc: "Έναν από 12 κινηματογραφικούς τύπους και μια ταινία για απόψε. Αν δεν σου κάνει, ζητάς άλλη." },
   ],
   en: [
-    { n: "01", title: "Choose three films (or more)", desc: "At least three — each additional film improves the accuracy of your result." },
-    { n: "02", title: "Set your mood and era", desc: "What are you looking for tonight? Stillness, challenge, escape? Which decade speaks to you?" },
-    { n: "03", title: "Discover your DNA", desc: "The algorithm analyses your aesthetic and genre patterns to find your cinematic type — one of 12 distinct profiles." },
-    { n: "04", title: "Get a recommendation", desc: "One film you wouldn't have found on your own. Request new ones — up to 50 — with no repeats." },
+    { n: "1", title: "Pick your films", desc: "Three to five that you love." },
+    { n: "2", title: "Say what tonight is for", desc: "Stillness, tension, escape or something else." },
+    { n: "3", title: "See your DNA", desc: "One of 12 cinematic types and a film for tonight. If it isn't right, ask for another." },
   ],
 };
 
-export default function Landing() {
+export default function Landing({ friendDna = null }) {
   const { lang, t } = useLanguage();
   const [howOpen, setHowOpen] = useState(false);
+
+  useEffect(() => {
+    if (friendDna) track("shared_visit", { dnaKey: friendDna });
+  }, [friendDna]);
   const steps = HOW_STEPS[lang] ?? HOW_STEPS.el;
 
   return (
@@ -50,15 +54,15 @@ export default function Landing() {
             marginBottom: "26px",
           }}
         >
-          {t.badge}
+          {friendDna ? t.friend_dna(getDNAStrings(friendDna, lang).name) : t.badge}
         </div>
 
         <h1
           style={{
-            fontFamily: "var(--font-cormorant), serif",
+            fontFamily: "var(--font-body)",
             fontStyle: "italic",
             fontWeight: 500,
-            fontSize: "clamp(46px, 9vw, 108px)",
+            fontSize: "max(min(11.5vw, 46px), min(9vw, 108px))",
             lineHeight: 1,
             margin: 0,
             maxWidth: "14ch",
@@ -73,7 +77,7 @@ export default function Landing() {
             marginBottom: "30px",
             color: "var(--mu)",
             fontSize: "20px",
-            fontFamily: "var(--font-cormorant), serif",
+            fontFamily: "var(--font-body)",
             maxWidth: "34ch",
           }}
         >
@@ -83,20 +87,7 @@ export default function Landing() {
         <div style={{ display: "flex", alignItems: "center", gap: "20px", flexWrap: "wrap" }}>
           <Link
             href="/onboarding"
-            className="btn-primary"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: "999px",
-              padding: "14px 26px",
-              textDecoration: "none",
-              fontFamily: "var(--font-label)",
-              fontSize: "13px",
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              fontWeight: 600,
-            }}
+            className="btn-cta"
           >
             {t.start}
           </Link>
@@ -108,7 +99,7 @@ export default function Landing() {
               background: "transparent",
               border: "none",
               cursor: "pointer",
-              fontFamily: "var(--font-dm-mono), monospace",
+              fontFamily: "var(--font-label)",
               fontSize: "12px",
               letterSpacing: "0.08em",
               textTransform: "uppercase",
@@ -157,7 +148,7 @@ export default function Landing() {
                 }}
               >
                 <div style={{
-                  fontFamily: "var(--font-dm-mono), monospace",
+                  fontFamily: "var(--font-label)",
                   fontSize: "11px",
                   color: "var(--go)",
                   letterSpacing: "0.12em",
@@ -166,7 +157,7 @@ export default function Landing() {
                   {step.n}
                 </div>
                 <div style={{
-                  fontFamily: "var(--font-cormorant), serif",
+                  fontFamily: "var(--font-body)",
                   fontStyle: "italic",
                   fontSize: "20px",
                   color: "var(--cr)",
@@ -176,7 +167,7 @@ export default function Landing() {
                   {step.title}
                 </div>
                 <div style={{
-                  fontFamily: "var(--font-cormorant), serif",
+                  fontFamily: "var(--font-body)",
                   fontSize: "16px",
                   color: "var(--mu)",
                   lineHeight: 1.5,

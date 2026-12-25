@@ -12,9 +12,9 @@ describe("computeDNA", () => {
     const animated = [[ANIMATION, FAMILY, FANTASY], [ANIMATION, FANTASY, ADVENTURE], [ANIMATION, DRAMA]];
     const horror = [[HORROR, THRILLER], [HORROR, 9648], [HORROR, DRAMA]];
     for (const mood of MOODS) {
-      expect(computeDNA(epics, mood, "All").primary.key).toBe("ea");
-      expect(computeDNA(animated, mood, "All").primary.key).toBe("a");
-      expect(computeDNA(horror, mood, "All").primary.key).toBe("op");
+      expect(computeDNA(epics, mood).primary.key).toBe("ea");
+      expect(computeDNA(animated, mood).primary.key).toBe("a");
+      expect(computeDNA(horror, mood).primary.key).toBe("op");
     }
   });
 
@@ -37,8 +37,8 @@ describe("computeDNA", () => {
     expect(close).toBeGreaterThan(mixed);
   });
 
-  it("falls back to mood and era when films have no genres", () => {
-    expect(computeDNA([[]], "tension", "Classic").primary.key).toBe("ve");
+  it("falls back to the mood when films have no genres", () => {
+    expect(computeDNA([[]], "tension").primary.key).toBe("ve");
   });
 });
 

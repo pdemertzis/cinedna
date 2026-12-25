@@ -51,55 +51,10 @@ export default function ProfilePage() {
   }, []);
 
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "var(--bk)",
-        color: "var(--cr)",
-        padding: "28px",
-      }}
-    >
-      <TopBackButton href="/result" />
-      <section style={{ width: "100%", maxWidth: "980px", margin: "0 auto" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "10px",
-            marginBottom: "18px",
-            marginTop: "34px",
-            flexWrap: "wrap",
-          }}
-        >
-          <h1
-            style={{
-              margin: 0,
-              fontFamily: "var(--font-cormorant), serif",
-              fontStyle: "italic",
-              fontSize: "clamp(38px, 7vw, 64px)",
-              color: "var(--gl)",
-            }}
-          >
-            {t.profile_title}
-          </h1>
-          <button
-            type="button"
-            onClick={() => router.push("/")}
-            className="btn-secondary"
-            style={{
-              borderRadius: "999px",
-              padding: "10px 16px",
-              cursor: "pointer",
-              fontFamily: "var(--font-label)",
-              fontSize: "12px",
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-            }}
-          >
-            {t.home}
-          </button>
-        </div>
+    <main className="page">
+      <TopBackButton onClick={() => router.push(history.length ? "/result" : "/")} />
+      <section>
+        <h1 className="page-title" style={{ marginBottom: "22px" }}>{t.profile_title}</h1>
 
         {ACCOUNTS_ENABLED && !user && (
           <div
@@ -120,7 +75,7 @@ export default function ProfilePage() {
               style={{
                 margin: 0,
                 color: "var(--cr)",
-                fontFamily: "var(--font-cormorant), serif",
+                fontFamily: "var(--font-body)",
                 fontSize: "18px",
               }}
             >
@@ -270,7 +225,7 @@ function LoggedInTabs({ tab, setTab, lang, t, user, localHistory }) {
       <TabBar tab={tab} setTab={setTab} t={t} />
 
       {loading ? (
-        <p style={{ color: "var(--mu)", fontFamily: "var(--font-cormorant), serif", fontSize: "18px" }}>
+        <p style={{ color: "var(--mu)", fontFamily: "var(--font-body)", fontSize: "18px" }}>
           {t.searching}
         </p>
       ) : tab === "recommendations" ? (
@@ -310,7 +265,7 @@ function LoggedInTabs({ tab, setTab, lang, t, user, localHistory }) {
 function RecommendationsList({ items, lang, t }) {
   if (items.length === 0) {
     return (
-      <p style={{ margin: 0, color: "var(--mu)", fontFamily: "var(--font-cormorant), serif", fontSize: "20px" }}>
+      <p style={{ margin: 0, color: "var(--mu)", fontFamily: "var(--font-body)", fontSize: "20px" }}>
         {t.no_recommendations}
       </p>
     );
@@ -354,10 +309,7 @@ function RecommendationsList({ items, lang, t }) {
                 {item.film_year || "----"}
               </span>
               {dnaName && (
-                <span
-                  className="badge"
-                  style={{ width: "fit-content", padding: "4px 10px", fontSize: "10px" }}
-                >
+                <span className="eyebrow" style={{ margin: 0 }}>
                   {dnaName}
                 </span>
               )}
@@ -366,7 +318,7 @@ function RecommendationsList({ items, lang, t }) {
                   style={{
                     margin: 0,
                     color: "var(--cr)",
-                    fontFamily: "var(--font-cormorant), serif",
+                    fontFamily: "var(--font-body)",
                     fontSize: "15px",
                     lineHeight: 1.4,
                     overflow: "hidden",
@@ -392,7 +344,7 @@ function RecommendationsList({ items, lang, t }) {
 function FilmGrid({ items, emptyText }) {
   if (items.length === 0) {
     return (
-      <p style={{ margin: 0, color: "var(--mu)", fontFamily: "var(--font-cormorant), serif", fontSize: "20px" }}>
+      <p style={{ margin: 0, color: "var(--mu)", fontFamily: "var(--font-body)", fontSize: "20px" }}>
         {emptyText}
       </p>
     );
@@ -492,12 +444,12 @@ function AddFilmModal({ t, onClose, onPick }) {
             padding: "12px 14px",
             outline: "none",
             fontSize: "17px",
-            fontFamily: "var(--font-cormorant), serif",
+            fontFamily: "var(--font-body)",
             marginBottom: "12px",
           }}
         />
         {loading && (
-          <div style={{ color: "var(--mu)", fontFamily: "var(--font-dm-mono), monospace", fontSize: "12px" }}>
+          <div style={{ color: "var(--mu)", fontFamily: "var(--font-label)", fontSize: "12px" }}>
             {t.searching}
           </div>
         )}
@@ -526,8 +478,8 @@ function AddFilmModal({ t, onClose, onPick }) {
                 ) : null}
               </div>
               <div>
-                <div style={{ fontSize: "16px", fontFamily: "var(--font-cormorant), serif" }}>{movie.title}</div>
-                <div style={{ fontSize: "11px", color: "var(--go)", fontFamily: "var(--font-dm-mono), monospace" }}>{movie.year || "----"}</div>
+                <div style={{ fontSize: "16px", fontFamily: "var(--font-body)" }}>{movie.title}</div>
+                <div style={{ fontSize: "11px", color: "var(--go)", fontFamily: "var(--font-label)" }}>{movie.year || "----"}</div>
               </div>
             </button>
           ))}
@@ -538,51 +490,28 @@ function AddFilmModal({ t, onClose, onPick }) {
 }
 
 function AnonymousHistory({ history, lang, t, router }) {
+  if (history.length === 0) {
+    return (
+      <>
+        <p className="lead">{t.no_history_long}</p>
+        <div className="actions">
+          <button type="button" className="btn-cta" onClick={() => router.push("/onboarding")}>
+            {t.start}
+          </button>
+        </div>
+      </>
+    );
+  }
   return (
-    <div
-      style={{
-        border: "1px solid var(--br)",
-        borderRadius: "16px",
-        background: "var(--sf)",
-        padding: "14px",
-      }}
-    >
-      <div
-        style={{
-          color: "var(--mu)",
-          fontFamily: "var(--font-dm-mono), monospace",
-          fontSize: "11px",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          marginBottom: "10px",
-        }}
-      >
-        {t.history_title}
-      </div>
-      <div
-        style={{
-          maxHeight: "420px",
-          overflowY: "auto",
-          display: "grid",
-          gap: "10px",
-          paddingRight: "4px",
-        }}
-      >
-        {history.length === 0 ? (
-          <p style={{ margin: 0, color: "var(--mu)", fontFamily: "var(--font-cormorant), serif", fontSize: "20px" }}>
-            {t.no_history_long}
-          </p>
-        ) : (
-          history.map((item, idx) => (
-            <HistoryCard
-              key={`${item?.timestamp || item?.createdAt || "item"}-${idx}`}
-              item={item}
-              lang={lang}
-              onClick={() => router.push(`/result?index=${idx}`)}
-            />
-          ))
-        )}
-      </div>
+    <div style={{ display: "grid", gap: "10px" }}>
+      {history.map((item, idx) => (
+        <HistoryCard
+          key={`${item?.timestamp || item?.createdAt || "item"}-${idx}`}
+          item={item}
+          lang={lang}
+          onClick={() => router.push(`/result?index=${idx}`)}
+        />
+      ))}
     </div>
   );
 }

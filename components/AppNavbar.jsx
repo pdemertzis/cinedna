@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ACCOUNTS_ENABLED } from "@/lib/features";
+import { getHistory } from "@/lib/storage";
 import { useLanguage } from "@/lib/LanguageContext";
 import { createClient } from "@/lib/supabase/client";
 
@@ -35,7 +36,12 @@ export default function AppNavbar() {
     router.push("/");
   };
 
-  const isResultOrProfile = pathname === "/result" || pathname === "/profile";
+  // Re-read on every page change: the first result is saved while the bar is up.
+  const [hasHistory, setHasHistory] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setHasHistory(getHistory().length > 0);
+  }, [pathname]);
 
   return (
     <header
@@ -53,6 +59,7 @@ export default function AppNavbar() {
       }}
     >
       <div
+        className="site-nav"
         style={{
           height: "100%",
           maxWidth: "1200px",
@@ -64,12 +71,12 @@ export default function AppNavbar() {
           gap: "12px",
         }}
       >
-        <Link href="/" aria-label="CineDNA home" style={{ display: "inline-flex", alignItems: "center" }}>
+        <Link href="/" aria-label="CineDNA home" style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
           {logoFailed ? (
             <span style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
               <span
                 style={{
-                  fontFamily: "var(--font-dm-mono), monospace",
+                  fontFamily: "var(--font-label)",
                   fontSize: "13px",
                   letterSpacing: "0.3em",
                   color: "var(--go)",
@@ -79,7 +86,7 @@ export default function AppNavbar() {
               </span>
               <span
                 style={{
-                  fontFamily: "var(--font-cormorant), serif",
+                  fontFamily: "var(--font-body)",
                   fontSize: "13px",
                   fontStyle: "italic",
                   color: "var(--cr)",
@@ -109,7 +116,7 @@ export default function AppNavbar() {
                 color: lang === "el" ? "var(--gl)" : "var(--di)",
                 padding: "6px 10px",
                 cursor: "pointer",
-                fontFamily: "var(--font-dm-mono), monospace",
+                fontFamily: "var(--font-label)",
                 fontSize: "11px",
                 letterSpacing: "0.2em",
                 textTransform: "uppercase",
@@ -128,7 +135,7 @@ export default function AppNavbar() {
                 color: lang === "en" ? "var(--gl)" : "var(--di)",
                 padding: "6px 10px",
                 cursor: "pointer",
-                fontFamily: "var(--font-dm-mono), monospace",
+                fontFamily: "var(--font-label)",
                 fontSize: "11px",
                 letterSpacing: "0.2em",
                 textTransform: "uppercase",
@@ -139,43 +146,10 @@ export default function AppNavbar() {
             </button>
           </div>
 
-          {isResultOrProfile ? (
-            <>
-              <button
-                type="button"
-                onClick={() => router.push("/result")}
-                className={pathname === "/result" ? "btn-primary" : "btn-secondary"}
-                style={{
-                  borderRadius: "999px",
-                  padding: "7px 12px",
-                  cursor: "pointer",
-                  fontFamily: "var(--font-label)",
-                  fontSize: "12px",
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                  lineHeight: 1,
-                }}
-              >
-                {t.rec_tab}
-              </button>
-              <button
-                type="button"
-                onClick={() => router.push("/profile")}
-                className={pathname === "/profile" ? "btn-primary" : "btn-secondary"}
-                style={{
-                  borderRadius: "999px",
-                  padding: "7px 12px",
-                  cursor: "pointer",
-                  fontFamily: "var(--font-label)",
-                  fontSize: "12px",
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                  lineHeight: 1,
-                }}
-              >
-                {t.profile_tab}
-              </button>
-            </>
+          {hasHistory && pathname !== "/profile" ? (
+            <Link href="/profile" className="btn-secondary" style={{ padding: "8px 14px", fontSize: "12px", lineHeight: 1 }}>
+              {t.profile_tab}
+            </Link>
           ) : null}
 
           {!ACCOUNTS_ENABLED ? null : user ? (
@@ -192,7 +166,7 @@ export default function AppNavbar() {
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  fontFamily: "var(--font-dm-mono), monospace",
+                  fontFamily: "var(--font-label)",
                   fontSize: "12px",
                   textTransform: "uppercase",
                   flexShrink: 0,

@@ -112,9 +112,9 @@ export default function SocialDashboard() {
     page:  { minHeight: "100vh", background: "#080808", color: "#e8dcc8", fontFamily: "'DM Mono', monospace", padding: "40px 32px" },
     badge: { display: "inline-block", border: "1px solid #c4962a", color: "#c4962a", borderRadius: "999px", padding: "6px 14px", fontSize: "11px", letterSpacing: "0.12em", textTransform: "uppercase", marginBottom: "24px" },
     h1:    { fontFamily: "'Cormorant Garamond', serif", fontStyle: "italic", fontSize: "clamp(36px,5vw,56px)", margin: "0 0 8px" },
-    sub:   { color: "#444", fontSize: "12px", letterSpacing: "0.06em", marginBottom: "40px" },
+    sub:   { color: "var(--mu)", fontSize: "12px", letterSpacing: "0.06em", marginBottom: "40px" },
     card:  { border: "1px solid #2a2a2a", borderRadius: "16px", background: "#111", padding: "24px", marginBottom: "16px" },
-    label: { fontSize: "10px", letterSpacing: "0.12em", textTransform: "uppercase", color: "#555", marginBottom: "8px", display: "block" },
+    label: { fontSize: "10px", letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--mu)", marginBottom: "8px", display: "block" },
     input: { width: "100%", background: "#0c0c0c", border: "1px solid #2a2a2a", borderRadius: "8px", padding: "10px 12px", color: "#e8dcc8", fontFamily: "'DM Mono', monospace", fontSize: "13px", outline: "none" },
     select:{ width: "100%", background: "#0c0c0c", border: "1px solid #2a2a2a", borderRadius: "8px", padding: "10px 12px", color: "#e8dcc8", fontFamily: "'DM Mono', monospace", fontSize: "13px", outline: "none" },
     btn:   { border: "1px solid #c4962a", background: "transparent", color: "#e8c76a", borderRadius: "999px", padding: "11px 22px", fontFamily: "'DM Mono', monospace", fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", cursor: "pointer", transition: "all 160ms ease" },
@@ -168,7 +168,7 @@ export default function SocialDashboard() {
                   <option key={d.key} value={d.key}>{d.el} / {d.en}</option>
                 ))}
               </select>
-              <p style={{ margin: "10px 0 0", color: "#555", fontSize: "11px", lineHeight: 1.5 }}>
+              <p style={{ margin: "10px 0 0", color: "var(--mu)", fontSize: "11px", lineHeight: 1.5 }}>
                 {dnaDesc}
               </p>
             </div>
@@ -182,7 +182,7 @@ export default function SocialDashboard() {
                     ...S.btn,
                     background:  lang === l ? "rgba(196,150,42,0.12)" : "transparent",
                     borderColor: lang === l ? "#c4962a" : "#2a2a2a",
-                    color:       lang === l ? "#e8c76a" : "#555",
+                    color:       lang === l ? "#e8c76a" : "var(--mu)",
                     padding:     "8px 18px",
                     fontSize:    "11px",
                   }}>
@@ -222,7 +222,7 @@ export default function SocialDashboard() {
                       onChange={() => setPlatforms(p => ({ ...p, [key]: !p[key] }))}
                       style={{ accentColor: "#c4962a", width: "14px", height: "14px" }}
                     />
-                    <span style={{ fontSize: "12px", color: platforms[key] ? "#e8dcc8" : "#555", letterSpacing: "0.06em" }}>
+                    <span style={{ fontSize: "12px", color: platforms[key] ? "#e8dcc8" : "var(--mu)", letterSpacing: "0.06em" }}>
                       {label}
                     </span>
                   </label>
@@ -365,7 +365,7 @@ export default function SocialDashboard() {
 
             <div>
               <div style={{ color: "#888", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: "8px" }}>Meta (Instagram + Facebook)</div>
-              <ol style={{ color: "#444", fontSize: "11px", lineHeight: 2, paddingLeft: "16px" }}>
+              <ol style={{ color: "var(--mu)", fontSize: "11px", lineHeight: 2, paddingLeft: "16px" }}>
                 <li>developers.facebook.com → Create App → Business</li>
                 <li>Add products: Instagram Graph API, Pages API</li>
                 <li>Graph API Explorer → Get User Access Token</li>
@@ -378,7 +378,7 @@ export default function SocialDashboard() {
 
             <div>
               <div style={{ color: "#888", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: "8px" }}>LinkedIn</div>
-              <ol style={{ color: "#444", fontSize: "11px", lineHeight: 2, paddingLeft: "16px" }}>
+              <ol style={{ color: "var(--mu)", fontSize: "11px", lineHeight: 2, paddingLeft: "16px" }}>
                 <li>linkedin.com/developers → Create App</li>
                 <li>Associate with CineDNA Company Page</li>
                 <li>Products: Share on LinkedIn + Marketing Developer Platform</li>
@@ -390,7 +390,7 @@ export default function SocialDashboard() {
 
             <div>
               <div style={{ color: "#888", fontSize: "10px", letterSpacing: "0.1em", textTransform: "uppercase", marginBottom: "8px" }}>Vercel Env Vars</div>
-              <div style={{ color: "#444", fontSize: "11px", lineHeight: 2 }}>
+              <div style={{ color: "var(--mu)", fontSize: "11px", lineHeight: 2 }}>
                 <div>Vercel Dashboard → Project → Settings → Environment Variables</div>
                 <div style={{ marginTop: "8px", display: "grid", gap: "4px" }}>
                   {["META_PAGE_ACCESS_TOKEN","META_PAGE_ID","META_INSTAGRAM_ACCOUNT_ID","LINKEDIN_ACCESS_TOKEN","LINKEDIN_ORGANIZATION_ID","ADMIN_SECRET"].map(v => (
@@ -406,7 +406,7 @@ export default function SocialDashboard() {
         {/* Weekly cron info */}
         <div style={{ ...S.card, borderColor: "#1a1a2a" }}>
           <span style={S.label}>Αυτόματο weekly cron</span>
-          <p style={{ color: "#555", fontSize: "11px", lineHeight: 1.8, margin: 0 }}>
+          <p style={{ color: "var(--mu)", fontSize: "11px", lineHeight: 1.8, margin: 0 }}>
             Κάθε <strong style={{ color: "#888" }}>Δευτέρα 10:00 UTC</strong> το app κάνει αυτόματα post σε όλες τις πλατφόρμες.
             Κάθε εβδομάδα άλλο DNA type (rotation από τα 12).
             Ο cron τρέχει μόνο σε production (Vercel) — όχι locally.

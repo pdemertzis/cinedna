@@ -20,7 +20,7 @@ export default function NotFound() {
       <section>
         <div
           style={{
-            fontFamily: "var(--font-dm-mono), monospace",
+            fontFamily: "var(--font-label)",
             fontSize: "11px",
             color: "var(--mu)",
             letterSpacing: "0.2em",
@@ -32,7 +32,7 @@ export default function NotFound() {
         </div>
         <h1
           style={{
-            fontFamily: "var(--font-cormorant), serif",
+            fontFamily: "var(--font-body)",
             fontStyle: "italic",
             fontSize: "clamp(38px, 7vw, 72px)",
             color: "var(--go)",
@@ -47,7 +47,7 @@ export default function NotFound() {
             marginTop: "16px",
             marginBottom: "32px",
             color: "var(--mu)",
-            fontFamily: "var(--font-cormorant), serif",
+            fontFamily: "var(--font-body)",
             fontSize: "20px",
           }}
         >
@@ -62,7 +62,7 @@ export default function NotFound() {
             borderRadius: "999px",
             padding: "12px 24px",
             textDecoration: "none",
-            fontFamily: "var(--font-dm-mono), monospace",
+            fontFamily: "var(--font-label)",
             fontSize: "12px",
             letterSpacing: "0.1em",
             textTransform: "uppercase",

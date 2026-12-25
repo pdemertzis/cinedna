@@ -1,4 +1,4 @@
-import { Cormorant_Garamond, DM_Mono } from "next/font/google";
+import { Cormorant_Garamond, DM_Mono, EB_Garamond, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/lib/LanguageContext";
 import AppNavbar from "@/components/AppNavbar";
@@ -8,14 +8,28 @@ import { SITE_URL } from "@/lib/siteUrl";
 
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
-  subsets: ["latin", "greek"],
-  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  weight: ["400", "500", "600"],
 });
 
 const dmMono = DM_Mono({
   variable: "--font-dm-mono",
   subsets: ["latin"],
   weight: ["400", "500"],
+});
+
+// Neither of the two above has Greek letters. These are their closest matches
+// that do, and only take over for the characters the first ones lack.
+const greekSerif = EB_Garamond({
+  variable: "--font-greek-serif",
+  subsets: ["greek"],
+  style: ["normal", "italic"],
+});
+
+const greekMono = JetBrains_Mono({
+  variable: "--font-greek-mono",
+  subsets: ["greek"],
 });
 
 export const metadata = {
@@ -61,7 +75,7 @@ const jsonLd = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="el" className={`${cormorant.variable} ${dmMono.variable} h-full antialiased`}>
+    <html lang="el" className={`${cormorant.variable} ${dmMono.variable} ${greekSerif.variable} ${greekMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <script
           type="application/ld+json"

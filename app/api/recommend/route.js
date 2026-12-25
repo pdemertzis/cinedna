@@ -14,6 +14,7 @@ import {
   weightedRandomPick,
 } from "@/lib/tmdb";
 import { ACCOUNTS_ENABLED } from "@/lib/features";
+import { findEra } from "@/lib/eras";
 import { generateWhy } from "@/lib/hemingway";
 import filmDescriptions from "@/lib/film-descriptions.json";
 import { rateLimit, getIdentifier } from "@/lib/rateLimit";
@@ -66,24 +67,11 @@ function parseFilms(films) {
     .filter((film) => film.id || film.title.trim());
 }
 
-function parseEraToRange(era) {
-  switch (era) {
-    case "Κλασικές": case "Classic":
-      return { yearFrom: 1900, yearTo: 1979 };
-    case "Σύγχρονες": case "Modern":
-      return { yearFrom: 1980, yearTo: new Date().getFullYear() };
-    case "Νέες": case "New":
-      return { yearFrom: 2000, yearTo: new Date().getFullYear() };
-    default:
-      return { yearFrom: undefined, yearTo: undefined };
-  }
-}
-
 function getPoolCacheKey(dnaKey, yearFrom, yearTo) {
   return `pool:v2:${dnaKey}:${yearFrom || "any"}:${yearTo || "any"}`;
 }
 
-async function getOrBuildPool(dnaKey, dna, yearFrom, yearTo, era) {
+async function getOrBuildPool(dnaKey, dna, yearFrom, yearTo) {
   const cacheKey = getPoolCacheKey(dnaKey, yearFrom, yearTo);
 
   try {
@@ -97,7 +85,7 @@ async function getOrBuildPool(dnaKey, dna, yearFrom, yearTo, era) {
     Sentry.captureException(error);
   }
 
-  const pool = await buildCandidatePool(dna.pool_queries, yearFrom, yearTo, era);
+  const pool = await buildCandidatePool(dna.pool_queries, yearFrom, yearTo);
 
   if (pool.length === 0) return pool;
 
@@ -126,7 +114,6 @@ export async function POST(request) {
 
     const films = parseFilms(body?.films);
     const mood = typeof body?.mood === "string" ? body.mood : "";
-    const era = typeof body?.era === "string" ? body.era : "";
     // Country code for watch providers (default based on language)
     const country = /^[a-z]{2}$/i.test(body?.country ?? "")
       ? body.country.toUpperCase()
@@ -146,13 +133,13 @@ export async function POST(request) {
       return fail("no_films", lang);
     }
 
-    const computed = computeDNA(inputFilms.map((film) => film.genreIds), mood, era);
+    const computed = computeDNA(inputFilms.map((film) => film.genreIds), mood);
     const dnaKey = lockedDnaKey ?? computed.primary.key;
     const dna = DNA_TYPES[dnaKey];
-    const { yearFrom, yearTo } = parseEraToRange(era);
+    const { from: yearFrom, to: yearTo } = findEra(body?.era);
 
     const signals = collectSignals(inputFilms);
-    const pool = await getOrBuildPool(dnaKey, dna, yearFrom, yearTo, era);
+    const pool = await getOrBuildPool(dnaKey, dna, yearFrom, yearTo);
 
     // Candidates: the archetype's pool plus films similar to the input ones
     // that fit the archetype and era but were not in the pool.
