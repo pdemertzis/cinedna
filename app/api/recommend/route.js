@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
-import { computeDNA, filmAxes, getDNAStrings, screeningOf } from "@/lib/dna";
+import { computeDNA, filmAxes, screeningOf } from "@/lib/dna";
 import {
   addCredits,
   buildCandidatePool,
@@ -22,7 +22,7 @@ import { saveRecommendation, updateDnaType, addWatchedFilm } from "@/lib/supabas
 const POOL_TTL_MS = 6 * 60 * 60 * 1000;
 const MAX_INPUT_FILMS = 5;
 const MAX_EXCLUDED = 1000;
-const SHORTLIST = 12; // per kind of pick, before looking up directors
+const SHORTLIST = 10; // per kind of pick, before looking up directors
 
 const ERRORS = {
   rate_limited: {
@@ -92,7 +92,8 @@ async function pickFilms(candidates, signals, dna) {
   const byVotes = [...candidates].sort((a, b) => b.votes - a.votes);
   const known = byVotes.slice(0, Math.ceil(byVotes.length * 0.35));
   const hidden = byVotes.slice(known.length);
-  const elsewhere = known.filter((film) => screeningOf(filmAxes(film)) !== dna.key);
+  // A sequel or a close relative of an input film would be no surprise.
+  const elsewhere = known.filter((film) => screeningOf(filmAxes(film)) !== dna.key && !signals.similar.has(film.id));
 
   const shortlists = [known, hidden, elsewhere].map((films) => ranked(films).slice(0, SHORTLIST));
   const detailed = new Map(
@@ -141,30 +142,28 @@ export async function POST(request) {
 
     // Candidates: the mood's pool plus films similar to the input ones that
     // suit the same mood and era.
-    const candidates = new Map();
+    const fitting = new Map();
     for (const film of [...(await getPool(mood, era)), ...[...signals.similar.values()].map(({ film }) => film)]) {
       const fits =
         (film.vote_average ?? 0) >= 6.5 &&
         film.year >= (era.from ?? 0) &&
         film.year <= (era.to ?? Infinity) &&
         suitsMood(film, mood);
-      if (fits) candidates.set(film.id, film);
+      if (fits) fitting.set(film.id, film);
     }
-    [...inputFilms.map((film) => film.id), ...excludeIds].forEach((id) => candidates.delete(id));
-    if (candidates.size === 0) return fail("seen_everything", lang);
+    [...inputFilms.map((film) => film.id), ...excludeIds].forEach((id) => fitting.delete(id));
+    if (fitting.size === 0) return fail("seen_everything", lang);
 
-    const picks = await pickFilms([...candidates.values()], signals, dna);
-    const dnaName = getDNAStrings(dna.key, lang).name;
+    // Keep to films rated 7 and up unless that leaves too little to choose from.
+    const good = [...fitting.values()].filter((film) => film.vote_average >= 7);
+    const picks = await pickFilms(good.length >= 30 ? good : [...fitting.values()], signals, dna);
 
     const details = await Promise.allSettled(picks.map(({ id }) => getFilmById(id, lang)));
     const chosen = details.flatMap((lookup, i) => {
       if (lookup.status === "rejected") return [];
       const full = lookup.value;
       const { kind } = picks[i];
-      const screening = getDNAStrings(
-        screeningOf(filmAxes({ genreIds: full.genres.map((genre) => genre.id) })),
-        lang,
-      ).name;
+      const screeningKey = screeningOf(filmAxes({ genreIds: full.genres.map((genre) => genre.id) }));
       return {
         id: full.id,
         kind,
@@ -173,8 +172,8 @@ export async function POST(request) {
         runtime: full.runtime || null,
         director: full.director,
         poster: full.poster,
-        reason: reasonFor(full, signals, { pick: kind, dnaName, screening, lang }),
-        about: handwrittenText(full, lang) ?? shortSynopsis(full.overview, lang),
+        reason: reasonFor(full, signals, { kind, dnaKey: dna.key, screeningKey, mood, lang }),
+        about: handwrittenText(full, lang) ?? shortSynopsis(full.overview),
         watchOptions: getWatchOptionsForCountry(full.watchProviders, country),
         watchCountry: country,
       };
