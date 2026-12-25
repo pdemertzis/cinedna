@@ -9,13 +9,13 @@ import { getDNAStrings } from "@/lib/dna";
 const HOW_STEPS = {
   el: [
     { n: "1", title: "Διαλέγεις ταινίες", desc: "Από τρεις ως πέντε που αγαπάς." },
-    { n: "2", title: "Λες τι ψάχνεις απόψε", desc: "Ηρεμία, ένταση, απόδραση ή κάτι άλλο." },
-    { n: "3", title: "Βλέπεις το DNA σου", desc: "Έναν από 12 κινηματογραφικούς τύπους και μια ταινία για απόψε. Αν δεν σου κάνει, ζητάς άλλη." },
+    { n: "2", title: "Λες τι ψάχνεις απόψε", desc: "Να γελάσεις, να συγκινηθείς, να αγχωθείς ή κάτι άλλο." },
+    { n: "3", title: "Βλέπεις το DNA σου", desc: "Μία από οκτώ προβολές, από Θερινό Σινεμά ως Μεταμεσονύκτια, και τρεις ταινίες για απόψε." },
   ],
   en: [
     { n: "1", title: "Pick your films", desc: "Three to five that you love." },
-    { n: "2", title: "Say what tonight is for", desc: "Stillness, tension, escape or something else." },
-    { n: "3", title: "See your DNA", desc: "One of 12 cinematic types and a film for tonight. If it isn't right, ask for another." },
+    { n: "2", title: "Say what tonight is for", desc: "To laugh, to be moved, to be on edge or something else." },
+    { n: "3", title: "See your DNA", desc: "One of eight screenings, from Open-Air Cinema to Midnight Screening, and three films for tonight." },
   ],
 };
 

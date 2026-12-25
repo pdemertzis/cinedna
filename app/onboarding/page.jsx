@@ -6,7 +6,8 @@ import { track } from "@vercel/analytics";
 import FilmPicker, { MIN_FILMS } from "@/components/FilmPicker";
 import TopBackButton from "@/components/TopBackButton";
 import { useLanguage } from "@/lib/LanguageContext";
-import { requestFilm } from "@/lib/recommend";
+import { MOODS } from "@/lib/moods";
+import { requestFilms } from "@/lib/recommend";
 
 export default function OnboardingPage() {
   const { lang, t } = useLanguage();
@@ -30,7 +31,7 @@ export default function OnboardingPage() {
     setStep("loading");
     setError("");
     try {
-      await requestFilm({ films: films.map(({ id, title }) => ({ id, title })), mood, lang });
+      await requestFilms({ films: films.map(({ id, title }) => ({ id, title })), mood, lang });
       router.push("/result");
     } catch (err) {
       setError(err.message || t.generic_error);
@@ -78,7 +79,7 @@ export default function OnboardingPage() {
           <>
             <h1 className="page-title">{t.step2_title}</h1>
             <div className="moods">
-              {t.moods.map(({ id, label, desc }) => (
+              {MOODS.map(({ id, [lang]: { label, desc } }) => (
                 <button
                   key={id}
                   type="button"

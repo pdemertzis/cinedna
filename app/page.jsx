@@ -1,20 +1,20 @@
 import Landing from "@/components/Landing";
-import { DNA_TYPES, getDNAStrings } from "@/lib/dna";
+import { getDNAStrings, isKnownDNA } from "@/lib/dna";
 import { SITE_URL } from "@/lib/siteUrl";
 
 const COPY = {
   el: {
     title: "CineDNA — Ανακάλυψε το κινηματογραφικό σου DNA",
     description:
-      "Βάλε 3 ταινίες που αγαπάς και ανακάλυψε το κινηματογραφικό σου DNA. Προσωποποιημένες προτάσεις ταινιών που δεν θα έβρισκες μόνος σου.",
-    shared: (name) => `Το κινηματογραφικό μου DNA: ${name}. Το δικό σου;`,
+      "Πες μας τρεις ταινίες που αγαπάς. Θα σου πούμε τι σινεμά είσαι και τι να δεις απόψε.",
+    shared: (name) => `Βγήκα «${name}». Εσύ;`,
     locale: "el_GR",
   },
   en: {
     title: "CineDNA — Discover your cinematic DNA",
     description:
-      "Pick 3 films you love and discover your cinematic DNA. Personal film recommendations you wouldn't have found on your own.",
-    shared: (name) => `My cinematic DNA: ${name}. What's yours?`,
+      "Tell us three films you love. We'll tell you what kind of cinema you are and what to watch tonight.",
+    shared: (name) => `I got "${name}". What about you?`,
     locale: "en_US",
   },
 };
@@ -29,7 +29,7 @@ export async function generateMetadata({ searchParams }) {
 
   let title = copy.title;
   let image = "/api/og/default";
-  if (typeof params.dna === "string" && Object.hasOwn(DNA_TYPES, params.dna)) {
+  if (isKnownDNA(params.dna)) {
     title = copy.shared(getDNAStrings(params.dna, lang).name);
     const query = new URLSearchParams({ dna: params.dna, lang });
     if (typeof params.film === "string") query.set("film", params.film.slice(0, 80));
@@ -58,6 +58,5 @@ export async function generateMetadata({ searchParams }) {
 
 export default async function Page({ searchParams }) {
   const { dna } = await searchParams;
-  const known = typeof dna === "string" && Object.hasOwn(DNA_TYPES, dna);
-  return <Landing friendDna={known ? dna : null} />;
+  return <Landing friendDna={isKnownDNA(dna) ? dna : null} />;
 }

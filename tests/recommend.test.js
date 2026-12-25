@@ -1,27 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DNA_TYPES } from "@/lib/dna";
+import { ERAS } from "@/lib/eras";
+import { MOODS, suitsMood } from "@/lib/moods";
 
-const store = new Map();
-vi.stubEnv("KV_REST_API_URL", "https://redis.example");
-vi.stubEnv("KV_REST_API_TOKEN", "test");
-vi.mock("@vercel/kv", () => ({
-  createClient: () => ({
-    get: async (key) => store.get(key) ?? null,
-    set: async (key, value) => void store.set(key, structuredClone(value)),
-    multi() {
-      const results = [];
-      const step = (run) => (...args) => (results.push(run(...args)), chain);
-      const chain = {
-        zremrangebyscore: step(() => 0),
-        zadd: step((key) => (store.set(key, (store.get(key) ?? 0) + 1), 1)),
-        expire: step(() => 1),
-        zcard: step((key) => store.get(key)),
-        exec: async () => results,
-      };
-      return chain;
-    },
-  }),
-}));
 vi.mock("@sentry/nextjs", () => ({ captureException: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: null } }) } }),
@@ -37,12 +17,12 @@ const movie = (id, genres, extra = {}) => ({
   original_title: `Film ${id}`,
   release_date: `${1950 + (id % 70)}-01-01`,
   vote_average: 6.6 + (id % 20) / 10,
-  vote_count: 500,
+  vote_count: 100 + ((id * 37) % 900),
   genre_ids: genres,
   genres: genres.map((g) => ({ id: g })),
   ...extra,
 });
-const PAIRS = [...new Set(Object.values(DNA_TYPES).flatMap((d) => d.pool_queries.map(String)))];
+const PAIRS = [...new Set(MOODS.flatMap((mood) => mood.queries.map(String)))];
 const catalogue = PAIRS.flatMap((pair, i) =>
   Array.from({ length: 30 }, (_, j) => movie(100 + i * 30 + j, pair.split(",").map(Number), { release_date: `${1950 + j * 2}-01-01` })),
 );
@@ -50,7 +30,6 @@ let calls;
 let tmdbDown;
 
 beforeEach(() => {
-  store.clear();
   calls = [];
   tmdbDown = false;
   process.env.TMDB_API_KEY = "test";
@@ -86,69 +65,76 @@ beforeEach(() => {
 
 async function recommend(body) {
   const response = await POST(
-    new Request("http://test/api/recommend", { method: "POST", body: JSON.stringify(body) }),
+    new Request("http://test/api/recommend", {
+      method: "POST",
+      headers: { "x-forwarded-for": String(Math.random()) }, // each call a new visitor: no rate limit
+      body: JSON.stringify(body),
+    }),
   );
   return { status: response.status, body: await response.json() };
 }
 const epics = [1, 2, 3].map((id) => ({ id, title: `Film ${id}` }));
 
+const inCatalogue = (film) => catalogue.find((m) => m.id === film.id);
+
 describe("POST /api/recommend", () => {
-  it("finds a film for every archetype in every era", async () => {
-    for (const lockedDnaKey of Object.keys(DNA_TYPES)) {
-      for (const era of ["all", "classic", "modern", "new"]) {
-        const { status, body } = await recommend({ films: epics, era, lockedDnaKey });
-        expect(status, `${lockedDnaKey} / ${era}`).toBe(200);
-        expect(body.film.id).toBeGreaterThanOrEqual(100);
+  it("offers three different films for every mood in every era, inside both", async () => {
+    for (const mood of MOODS) {
+      for (const era of ERAS) {
+        const { status, body } = await recommend({ films: epics, mood: mood.id, era: era.id });
+        const label = `${mood.id} / ${era.id}`;
+        expect(status, label).toBe(200);
+        expect(new Set(body.films.map((film) => film.id)).size, label).toBe(3);
+        expect(body.films.map((film) => film.kind), label).toEqual(["safe", "hidden", "surprise"]);
+        for (const film of body.films) {
+          const source = inCatalogue(film);
+          expect(suitsMood({ genreIds: source.genre_ids }, mood), label).toBe(true);
+          expect(film.year, label).toBeGreaterThanOrEqual(era.from ?? 0);
+          expect(film.year, label).toBeLessThanOrEqual(era.to ?? 9999);
+        }
       }
     }
   });
 
-  it("stays inside the chosen era, also for labels saved by older versions", async () => {
-    const ranges = { classic: [0, 1979], Κλασικές: [0, 1979], modern: [1980, 1999], Modern: [1980, 1999], new: [2000, 9999] };
-    for (const [era, [from, to]] of Object.entries(ranges)) {
-      for (let i = 0; i < 5; i++) {
-        const { body } = await recommend({ films: epics, era });
-        const film = catalogue.find((m) => m.id === body.film.id);
-        const year = Number(film.release_date.slice(0, 4));
-        expect(year, era).toBeGreaterThanOrEqual(from);
-        expect(year, era).toBeLessThanOrEqual(to);
-      }
-    }
+  it("does not let the mood or the era change the DNA", async () => {
+    const keys = new Set();
+    for (const mood of MOODS) keys.add((await recommend({ films: epics, mood: mood.id, era: "new" })).body.dnaKey);
+    expect(keys.size).toBe(1);
   });
 
-  it("keeps the quality bar when the pool comes from cache", async () => {
-    await recommend({ films: epics });
-    for (let i = 0; i < 20; i++) {
-      const { body } = await recommend({ films: epics });
-      const film = catalogue.find((m) => m.id === body.film.id);
-      expect(film.vote_average).toBeGreaterThanOrEqual(7.5);
-    }
+  it("accepts moods, eras and bare titles saved by older versions", async () => {
+    const { status, body } = await recommend({ films: ["Epic"], mood: "tension", era: "Κλασικές" });
+    expect(status).toBe(200);
+    body.films.forEach((film) => expect(film.year).toBeLessThan(1980));
   });
 
   it("uses the chosen film's id and never searches by title", async () => {
-    await recommend({ films: epics });
+    await recommend({ films: epics, mood: "laugh" });
     expect(calls.some((url) => url.pathname.endsWith("/search/movie"))).toBe(false);
   });
 
-  it("still accepts bare titles from results saved by older versions", async () => {
-    const { status, body } = await recommend({ films: ["Epic"] });
-    expect(status).toBe(200);
-    expect(body.dnaKey).toBe("ea"); // the exact title match, not the first hit
-  });
-
   it("does not repeat input or already shown films", async () => {
-    const first = await recommend({ films: epics });
-    for (let i = 0; i < 20; i++) {
-      const { body } = await recommend({ films: epics, excludeIds: [first.body.film.id] });
-      expect(body.film.id).not.toBe(first.body.film.id);
+    const excludeIds = [];
+    for (let i = 0; i < 10; i++) {
+      const { body } = await recommend({ films: epics, mood: "laugh", excludeIds });
+      for (const film of body.films) {
+        expect(excludeIds).not.toContain(film.id);
+        excludeIds.push(film.id);
+      }
     }
   });
 
-  it("makes few TMDB calls once the pool is cached", async () => {
-    await recommend({ films: epics });
+  it("says so when everything has been shown", async () => {
+    const { status, body } = await recommend({ films: epics, mood: "laugh", excludeIds: catalogue.map((m) => m.id) });
+    expect(status).toBe(404);
+    expect(body.code).toBe("seen_everything");
+  });
+
+  it("makes few TMDB calls once the pool is ready", async () => {
+    await recommend({ films: epics, mood: "laugh" });
     calls = [];
-    await recommend({ films: epics });
-    expect(calls.length).toBeLessThanOrEqual(35); // 3 inputs + 30 shortlist + 2 for the pick
+    await recommend({ films: epics, mood: "laugh" });
+    expect(calls.length).toBeLessThanOrEqual(45); // 3 inputs + up to 36 shortlisted + 2 for each pick
   });
 
   it("answers errors in the visitor's language", async () => {
@@ -156,5 +142,13 @@ describe("POST /api/recommend", () => {
     expect((await recommend({ films: [], lang: "en" })).body.error).toMatch(/films/);
     tmdbDown = true;
     expect((await recommend({ films: epics, lang: "en" })).status).toBe(500);
+  });
+});
+
+describe("rate limit", () => {
+  it("stops one visitor who asks too often", async () => {
+    const { rateLimit } = await import("@/lib/rateLimit");
+    const results = [1, 2, 3, 4].map(() => rateLimit("ip", { limit: 3 }).success);
+    expect(results).toEqual([true, true, true, false]);
   });
 });

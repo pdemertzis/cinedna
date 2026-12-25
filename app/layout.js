@@ -37,10 +37,10 @@ export const metadata = {
   // the home page. Domain-agnostic base URL, sourced from NEXT_PUBLIC_SITE_URL.
   metadataBase: new URL(SITE_URL),
   title: "CineDNA — Ανακάλυψε το κινηματογραφικό σου DNA",
-  description: "Βάλε 3 ταινίες που αγαπάς και ανακάλυψε το κινηματογραφικό σου DNA. Προσωποποιημένες προτάσεις ταινιών που δεν θα έβρισκες μόνος σου.",
+  description: "Πες μας τρεις ταινίες που αγαπάς. Θα σου πούμε τι σινεμά είσαι και τι να δεις απόψε.",
   openGraph: {
     title: "CineDNA — Ανακάλυψε το κινηματογραφικό σου DNA",
-    description: "Βάλε 3 ταινίες που αγαπάς και ανακάλυψε το κινηματογραφικό σου DNA.",
+    description: "Πες μας τρεις ταινίες που αγαπάς. Θα σου πούμε τι σινεμά είσαι και τι να δεις απόψε.",
     url: SITE_URL,
     siteName: "CineDNA",
     locale: "el_GR",
@@ -50,7 +50,7 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "CineDNA",
-    description: "Βάλε 3 ταινίες που αγαπάς και ανακάλυψε το κινηματογραφικό σου DNA.",
+    description: "Πες μας τρεις ταινίες που αγαπάς. Θα σου πούμε τι σινεμά είσαι και τι να δεις απόψε.",
   },
   icons: {
     icon: [

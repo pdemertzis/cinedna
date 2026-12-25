@@ -221,6 +221,7 @@ body {
   padding: 14px; cursor: pointer; font-family: var(--font-body); font-size: 23px; font-style: italic; line-height: 1.15;
   transition: var(--transition-fast);
 }
+.mood:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .mood small { display: block; margin-top: 5px; color: var(--muted); font-size: 16px; font-style: normal; line-height: 1.25; }
 .mood:hover { border-color: var(--dim); }
 .mood[aria-pressed="true"] { border-color: var(--gold); background: var(--gold-bg); color: var(--gold-light); }
@@ -237,16 +238,29 @@ body {
 /* ── Result ──────────────────────────────────── */
 
 .dna-name { color: var(--gold); }
-.match { display: flex; align-items: center; gap: 12px; margin-top: 16px; max-width: 320px; font-family: var(--font-label); font-size: 13px; color: var(--gold); }
-.match-bar { flex: 1; height: 3px; border-radius: 3px; background: var(--borders); overflow: hidden; }
-.match-bar span { display: block; height: 100%; background: var(--gold); transform-origin: left; animation: matchGrow 900ms ease; }
-@keyframes matchGrow { from { transform: scaleX(0); } }
+.axes { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 4px; max-width: 440px; }
+.axes li { display: grid; grid-template-columns: 92px minmax(0, 1fr) 92px; align-items: center; gap: 12px; min-height: 26px; font-family: var(--font-label); font-size: 13px; color: var(--muted); }
+.axes li > :last-child { text-align: right; }
+.axes .is-side { color: var(--gold); }
+.axis-line { position: relative; height: 1px; background: var(--dim); }
+.axis-line span { position: absolute; top: -5px; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 999px; background: var(--gold); animation: axisSlide 700ms ease; }
+@keyframes axisSlide { from { left: 50%; } }
+
+#films { scroll-margin-top: 72px; }
+.film-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.film-tabs button { border: none; background: transparent; padding: 0; cursor: pointer; color: var(--muted); display: grid; gap: 8px; align-content: start; }
+.film-tabs img, .film-tabs .no-poster { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; border: 2px solid transparent; background: var(--cards); opacity: 0.5; transition: var(--transition-fast); display: grid; place-items: center; font-family: var(--font-body); font-size: 17px; }
+.film-tabs button:hover img { opacity: 0.8; }
+.film-tabs [aria-selected="true"] img, .film-tabs [aria-selected="true"] .no-poster { border-color: var(--gold); opacity: 1; }
+.film-tabs small { font-family: var(--font-label); font-size: 12px; line-height: 1.3; }
+.film-tabs [aria-selected="true"] small { color: var(--gold); }
 
 .film-card { border: 1px solid var(--borders); border-radius: 18px; background: var(--cards); padding: 16px; transition: opacity 160ms ease; }
 .film-card[aria-busy="true"] { opacity: 0.45; }
 .film-card-main { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 16px; }
 .film-card-poster { width: 100%; aspect-ratio: 2 / 3; border-radius: 10px; object-fit: cover; background: var(--background); display: block; }
 .film-card h2 { margin: 0; font-family: var(--font-body); font-style: italic; font-weight: 500; font-size: 30px; line-height: 1.08; overflow-wrap: break-word; }
+.film-card .reason { margin: 12px 0 0; color: var(--gold-light); font-size: 18px; line-height: 1.3; }
 .film-card .why { margin: 14px 0 0; font-size: 20px; line-height: 1.42; }
 .watch { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--borders); }
 .watch dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; margin: 0; align-items: start; }
@@ -263,6 +277,15 @@ body {
   .film-card-main { grid-template-columns: 168px minmax(0, 1fr); gap: 22px; }
   .film-slots { gap: 12px; }
 }
+
+/* ── History ─────────────────────────────────── */
+
+.history-card { width: 100%; display: grid; gap: 14px; border: 1px solid var(--borders); border-radius: 14px; background: transparent; color: var(--cream); padding: 14px; text-align: left; cursor: pointer; transition: var(--transition-fast); }
+.history-card:hover { border-color: var(--dim); }
+.history-posters { display: grid; grid-template-columns: repeat(3, 72px); gap: 8px; }
+.history-posters > * { width: 72px; height: 108px; border-radius: 8px; object-fit: cover; background: var(--cards); }
+.history-card strong { display: block; font-family: var(--font-body); font-size: 21px; font-style: italic; font-weight: 500; line-height: 1.2; }
+.history-card small { display: block; margin-top: 6px; color: var(--muted); font-family: var(--font-label); font-size: 12px; }
 
 /* ── Animations ──────────────────────────────── */
 

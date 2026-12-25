@@ -163,17 +163,17 @@ function LoggedInTabs({ tab, setTab, lang, t, user, localHistory }) {
         return;
       }
       try {
-        const rows = localHistory
-          .filter((item) => item?.film?.id)
-          .map((item) => ({
+        const rows = localHistory.flatMap((item) =>
+          item.films.map((film) => ({
             user_id: user.id,
-            film_id: item.film.id,
-            film_title: item.film.title || "",
-            film_poster: item.film.poster || null,
-            film_year: item.film.year || null,
+            film_id: film.id,
+            film_title: film.title || "",
+            film_poster: film.poster || null,
+            film_year: film.year || null,
             dna_type: item.dnaKey || null,
-            why_text: item.why || "",
-          }));
+            why_text: film.reason || film.why || "",
+          })),
+        );
         if (rows.length > 0) {
           const { error } = await supabase.from("recommendations").insert(rows);
           if (error) return; // keep the local copy and retry on the next visit
@@ -517,65 +517,16 @@ function AnonymousHistory({ history, lang, t, router }) {
 }
 
 function HistoryCard({ item, lang, onClick }) {
-  const [hovered, setHovered] = useState(false);
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        border: hovered ? "1px solid #666" : "1px solid var(--br)",
-        borderRadius: "12px",
-        background: "var(--bk)",
-        padding: "10px 12px",
-        display: "grid",
-        gridTemplateColumns: "80px 1fr",
-        gap: "12px",
-        textAlign: "left",
-        cursor: "pointer",
-        transition: "border-color 160ms ease",
-        width: "100%",
-      }}
-    >
-      <div
-        style={{
-          width: "80px",
-          height: "112px",
-          borderRadius: "8px",
-          overflow: "hidden",
-          border: "1px solid var(--br)",
-          background: "var(--sf)",
-        }}
-      >
-        {item?.film?.poster ? (
-          <img
-            src={item.film.poster}
-            alt={item?.film?.title || "Poster"}
-            style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-          />
-        ) : null}
-      </div>
-      <div style={{ display: "grid", gap: "4px", alignContent: "start" }}>
-        <strong
-          style={{
-            color: "var(--gl)",
-            fontFamily: "var(--font-body)",
-            fontSize: "22px",
-            fontStyle: "italic",
-            fontWeight: 500,
-          }}
-        >
-          {item?.film?.title || "—"}
-        </strong>
-        <span style={{ color: "var(--mu)", fontFamily: "var(--font-label)", fontSize: "11px" }}>
-          {item?.film?.year || "----"}
-          {item?.film?.director ? ` • ${item.film.director}` : ""}
-        </span>
-        <span style={{ color: "var(--mu)", fontFamily: "var(--font-label)", fontSize: "11px" }}>
-          {formatDate(item?.timestamp || item?.createdAt, lang)}
-        </span>
-      </div>
+    <button type="button" className="history-card" onClick={onClick}>
+      <span className="history-posters">
+        {item.films.map((film) => (film.poster ? <img key={film.id} src={film.poster} alt="" /> : <span key={film.id} />))}
+      </span>
+      <span>
+        <strong>{item.films.map((film) => film.title).join(", ")}</strong>
+        <small>{getDNAStrings(item.dnaKey, lang).name}</small>
+        <small>{formatDate(item.timestamp || item.createdAt, lang)}</small>
+      </span>
     </button>
   );
 }

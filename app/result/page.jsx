@@ -5,10 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { track } from "@vercel/analytics";
 import FilmCard from "@/components/FilmCard";
 import TopBackButton from "@/components/TopBackButton";
-import { DNA_TYPES, getDNAStrings } from "@/lib/dna";
+import { AXES, getDNAStrings } from "@/lib/dna";
 import { ERAS, findEra } from "@/lib/eras";
 import { useLanguage } from "@/lib/LanguageContext";
-import { requestFilm } from "@/lib/recommend";
+import { MOODS, findMood } from "@/lib/moods";
+import { requestFilms } from "@/lib/recommend";
 import { SITE_URL } from "@/lib/siteUrl";
 import { getHistory } from "@/lib/storage";
 
@@ -25,6 +26,7 @@ function Result() {
   const searchParams = useSearchParams();
   const { lang, t } = useLanguage();
   const [history, setHistory] = useState(null); // newest first; null until read
+  const [filmIndex, setFilmIndex] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
@@ -44,25 +46,24 @@ function Result() {
 
   const index = Math.min(Math.max(Number(searchParams.get("index")) || 0, 0), history.length - 1);
   const result = history[index];
-  const { film, dnaKey } = result;
+  const { dnaKey, films } = result;
+  const film = films[filmIndex] ?? films[0];
   const dna = getDNAStrings(dnaKey, lang);
   const currentEra = findEra(result.era);
+  const currentMood = findMood(result.mood);
 
-  const show = (next) => router.replace(next === 0 ? "/result" : `/result?index=${next}`, { scroll: false });
+  const show = (next) => {
+    setFilmIndex(0);
+    router.replace(next === 0 ? "/result" : `/result?index=${next}`, { scroll: false });
+  };
 
-  const findAnother = async (era) => {
+  const findOthers = async ({ mood = currentMood, era = currentEra } = {}) => {
     setBusy(true);
     setError("");
     try {
-      const { history: updated } = await requestFilm({
-        films: result.inputFilms ?? [],
-        mood: result.mood,
-        era: era.id,
-        lang,
-        previous: result,
-      });
-      setHistory(updated);
+      setHistory(await requestFilms({ films: result.inputFilms ?? [], mood: mood.id, era: era.id, lang }));
       show(0);
+      document.getElementById("films")?.scrollIntoView({ block: "start" });
     } catch (err) {
       setError(err.message || t.generic_error);
     } finally {
@@ -94,32 +95,64 @@ function Result() {
       <section>
         <p className="eyebrow">{t.dna_label}</p>
         <h1 className="page-title dna-name">{dna.name}</h1>
-        {result.dnaSecondary && (
-          <p className="note" style={{ marginTop: "8px" }}>
-            {t.with_elements_of(getDNAStrings(result.dnaSecondary.key, lang).name)}
-          </p>
+        {dna.desc && <p className="lead" style={{ color: "var(--cream)" }}>{dna.desc}</p>}
+        {result.axes && (
+          <ul className="axes">
+            {AXES.map((axis, i) => {
+              const value = result.axes[i];
+              const [low, high] = axis[lang];
+              return (
+                <li key={axis.id}>
+                  <span className={value < 0 ? "is-side" : undefined}>{low}</span>
+                  <span className="axis-line" aria-hidden="true">
+                    <span style={{ left: `${50 + value * 46}%` }} />
+                  </span>
+                  <span className={value >= 0 ? "is-side" : undefined}>{high}</span>
+                </li>
+              );
+            })}
+          </ul>
         )}
-        {result.dnaConfidence != null && (
-          <div className="match">
-            <span>{t.match}</span>
-            <span className="match-bar">
-              <span style={{ width: `${result.dnaConfidence}%` }} />
-            </span>
-            <span>{result.dnaConfidence}%</span>
-          </div>
-        )}
-        <p className="lead" style={{ color: "var(--cream)", marginTop: "18px" }}>
-          {DNA_TYPES[dnaKey]?.[`explanation_${lang}`] ?? dna.desc}
-        </p>
 
-        <div className="section">
-          <p className="eyebrow">{index === 0 ? t.rec_label : t.earlier_film}</p>
-          <FilmCard film={film} busy={busy} />
+        <div className="section" id="films">
+          <p className="eyebrow">{films.length > 1 ? t.films_tonight : t.films_earlier}</p>
+          {films.length > 1 && (
+            <div className="film-tabs" role="tablist" aria-label={t.films_tonight}>
+              {films.map(({ id, kind, title, poster }, i) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`film-tab-${i}`}
+                  aria-selected={film.id === id}
+                  aria-controls="film-panel"
+                  aria-label={`${t.kinds[kind]}: ${title}`}
+                  onClick={() => {
+                    track("film_opened", { kind });
+                    setFilmIndex(i);
+                  }}
+                >
+                  {poster ? <img src={poster} alt="" /> : <span className="no-poster">{title}</span>}
+                  <small>{t.kinds[kind]}</small>
+                </button>
+              ))}
+            </div>
+          )}
+          <FilmCard
+            film={film}
+            busy={busy}
+            {...(films.length > 1 && {
+              showPoster: false, // the tabs above already show it
+              id: "film-panel",
+              role: "tabpanel",
+              "aria-labelledby": `film-tab-${films.indexOf(film)}`,
+            })}
+          />
         </div>
 
         {error && <p className="note is-error" role="alert">{error}</p>}
         <div className="actions">
-          <button type="button" className="btn-cta" disabled={busy} onClick={() => findAnother(currentEra)}>
+          <button type="button" className="btn-cta" disabled={busy} onClick={() => findOthers()}>
             {busy ? t.searching_film : t.another}
           </button>
           <button type="button" className="btn-secondary" style={{ minHeight: "48px" }} onClick={share}>
@@ -127,27 +160,18 @@ function Result() {
           </button>
         </div>
 
-        <div className="section">
-          <p className="eyebrow" id="era-label" style={{ margin: 0 }}>{t.era_filter}</p>
-          <div className="eras" role="group" aria-labelledby="era-label">
-            {ERAS.map((era) => (
-              <button
-                key={era.id}
-                type="button"
-                className="era"
-                aria-pressed={era.id === currentEra.id}
-                disabled={busy}
-                onClick={() => {
-                  if (era.id === currentEra.id) return;
-                  track("era_selected", { era: era.id });
-                  findAnother(era);
-                }}
-              >
-                {era[lang]}
-              </button>
-            ))}
-          </div>
-        </div>
+        <Filter label={t.mood_filter} options={MOODS.map((mood) => [mood, mood[lang].label])} current={currentMood} busy={busy}
+          onPick={(mood) => {
+            track("mood_selected", { mood: mood.id });
+            findOthers({ mood });
+          }}
+        />
+        <Filter label={t.era_filter} options={ERAS.map((era) => [era, era[lang]])} current={currentEra} busy={busy}
+          onPick={(era) => {
+            track("era_selected", { era: era.id });
+            findOthers({ era });
+          }}
+        />
 
         {history.length > 1 && (
           <nav className="history-nav" aria-label={t.profile_tab}>
@@ -182,5 +206,27 @@ function Result() {
         </div>
       </section>
     </main>
+  );
+}
+
+function Filter({ label, options, current, busy, onPick }) {
+  return (
+    <div className="section" role="group" aria-label={label}>
+      <p className="eyebrow" style={{ margin: 0 }}>{label}</p>
+      <div className="eras">
+        {options.map(([option, text]) => (
+          <button
+            key={option.id}
+            type="button"
+            className="era"
+            aria-pressed={option.id === current.id}
+            disabled={busy}
+            onClick={() => option.id !== current.id && onPick(option)}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

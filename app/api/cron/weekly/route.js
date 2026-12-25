@@ -29,8 +29,8 @@ export async function GET(request) {
     // Post in both languages — Greek first (primary audience)
     const outcome = await postToAll({
       dnaKey,
-      dnaName:   dnaInfo.name,
-      dnaDesc:   dnaInfo.desc,
+      dnaName:   dnaInfo.el.name,
+      dnaDesc:   dnaInfo.el.desc,
       filmTitle: "",
       lang:      "el",
       platforms: undefined, // all
@@ -39,7 +39,7 @@ export async function GET(request) {
     return Response.json({
       ok:        outcome.errors.length === 0,
       dnaKey,
-      dnaName:   dnaInfo.name,
+      dnaName:   dnaInfo.el.name,
       results:   outcome.results,
       errors:    outcome.errors,
       imageUrl:  outcome.imageUrl,

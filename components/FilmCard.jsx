@@ -2,7 +2,7 @@ import FavouriteButton from "@/components/FavouriteButton";
 import { useLanguage } from "@/lib/LanguageContext";
 import { ACCOUNTS_ENABLED } from "@/lib/features";
 
-export default function FilmCard({ film, busy }) {
+export default function FilmCard({ film, busy, showPoster = true, ...rest }) {
   const { t } = useLanguage();
   const options = film.watchOptions;
   const rows = [
@@ -12,22 +12,24 @@ export default function FilmCard({ film, busy }) {
   ].filter(([, providers]) => providers?.length > 0);
 
   return (
-    <article className="film-card" aria-busy={busy}>
-      <div className="film-card-main">
-        {film.poster ? (
+    <article className="film-card" aria-busy={busy} {...rest}>
+      <div className={showPoster ? "film-card-main" : undefined}>
+        {showPoster && (film.poster ? (
           <img className="film-card-poster" src={film.poster} alt="" />
         ) : (
           <div className="film-card-poster" />
-        )}
+        ))}
         <div>
           <h2>{film.title}</h2>
           <p className="note" style={{ marginTop: "8px" }}>
-            {[film.year, film.director].filter(Boolean).join(" · ")}
+            {[film.year, film.runtime && t.runtime(film.runtime), film.director].filter(Boolean).join(" · ")}
           </p>
+          {film.reason && <p className="reason">{film.reason}</p>}
           {ACCOUNTS_ENABLED && <FavouriteButton key={film.id} film={film} />}
         </div>
       </div>
-      <p className="why">{film.why}</p>
+      {/* `why` is what results saved before December 2026 carry. */}
+      {(film.about || film.why) && <p className="why">{film.about || film.why}</p>}
       <div className="watch">
         <p className="eyebrow">{t.watch_title}{film.watchCountry ? ` · ${film.watchCountry}` : ""}</p>
         {rows.length === 0 ? (
