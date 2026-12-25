@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useLanguage } from "@/lib/LanguageContext";
 import Link from "next/link";
 
 const content = {
   el: {
     lang: "Ελληνικά",
     title: "Όροι Χρήσης",
-    subtitle: "Τελευταία ενημέρωση: Ιούνιος 2025",
+    subtitle: "Τελευταία ενημέρωση: Δεκέμβριος 2026",
     intro:
       "Χρησιμοποιώντας το CineDNA αποδέχεσαι τους παρακάτω όρους. Διάβασέ τους — είναι γραμμένοι για να τους καταλαβαίνεις.",
     sections: [
@@ -25,13 +25,11 @@ const content = {
         title: "3. Δωρεάν χρήση & δεσμεύσεις",
         body: `Το CineDNA είναι και θα παραμείνει δωρεάν. Δεν υπάρχουν συνδρομές, διαφημίσεις ή πώληση δεδομένων χρηστών.
 
-Διατηρούμε το δικαίωμα να:\n• Αλλάξουμε, παύσουμε ή αναστείλουμε τη λειτουργία της υπηρεσίας οποτεδήποτε.\n• Τροποποιήσουμε τους παρόντες όρους — θα σε ενημερώσουμε με email αν η αλλαγή είναι ουσιώδης.`,
+Διατηρούμε το δικαίωμα να:\n• Αλλάξουμε, παύσουμε ή αναστείλουμε τη λειτουργία της υπηρεσίας οποτεδήποτε.\n• Τροποποιήσουμε τους παρόντες όρους, γράφοντας εδώ τη νέα ημερομηνία.`,
       },
       {
-        title: "4. Λογαριασμός & ασφάλεια",
-        body: `Μπορείς να χρησιμοποιείς το CineDNA ανώνυμα ή να δημιουργήσεις λογαριασμό μέσω Google OAuth ή magic link email (μέσω Supabase Auth).
-
-Είσαι υπεύθυνος για:\n• Τη διατήρηση της εμπιστευτικότητας του λογαριασμού σου.\n• Κάθε δραστηριότητα που γίνεται μέσω αυτού.\n\nΑν υποψιαστείς μη εξουσιοδοτημένη πρόσβαση, επικοινώνησε άμεσα στο pdemertzis@gmail.com.`,
+        title: "4. Λογαριασμοί",
+        body: `Οι λογαριασμοί είναι προσωρινά κλειστοί και το CineDNA λειτουργεί χωρίς σύνδεση. Αν είχες φτιάξει λογαριασμό και θέλεις να διαγραφεί, γράψε στο pdemertzis@gmail.com.`,
       },
       {
         title: "5. Πνευματική ιδιοκτησία",
@@ -62,13 +60,13 @@ const content = {
   en: {
     lang: "English",
     title: "Terms of Use",
-    subtitle: "Last updated: June 2025",
+    subtitle: "Last updated: December 2026",
     intro:
       "By using CineDNA you agree to the following terms. They are written to be understood, not avoided.",
     sections: [
       {
         title: "1. What is CineDNA",
-        body: `CineDNA (cinedna.site) is a free, AI-powered film recommendation app. Through a short questionnaire, the algorithm assigns you a cinematic archetype ("DNA") and suggests films that match your profile.
+        body: `CineDNA (cinedna.site) is a free film recommendation app. Through a short questionnaire, the algorithm assigns you a cinematic archetype ("DNA") and suggests films that match your profile.
 
 The app is developed and maintained by Petros Demertzis (pdemertzis@gmail.com). Film data is provided by TMDB (The Movie Database); CineDNA is not officially affiliated with TMDB.`,
       },
@@ -80,13 +78,11 @@ The app is developed and maintained by Petros Demertzis (pdemertzis@gmail.com). 
         title: "3. Free Service & Commitments",
         body: `CineDNA is and will remain free. There are no subscriptions, ads, or sale of user data.
 
-We reserve the right to:\n• Change, pause, or suspend the service at any time.\n• Modify these terms — we will notify you by email if the change is material.`,
+We reserve the right to:\n• Change, pause, or suspend the service at any time.\n• Modify these terms, with the new date shown on this page.`,
       },
       {
-        title: "4. Account & Security",
-        body: `You may use CineDNA anonymously or create an account via Google OAuth or magic link email (powered by Supabase Auth).
-
-You are responsible for:\n• Maintaining the confidentiality of your account.\n• All activity that occurs under it.\n\nIf you suspect unauthorized access, contact pdemertzis@gmail.com immediately.`,
+        title: "4. Accounts",
+        body: `Accounts are closed for now and CineDNA works without signing in. If you created one earlier and want it deleted, write to pdemertzis@gmail.com.`,
       },
       {
         title: "5. Intellectual Property",
@@ -117,55 +113,23 @@ CineDNA is provided "as is" without any guarantee of uninterrupted availability.
 };
 
 export default function TermsPage() {
-  const [lang, setLang] = useState("el");
+  const { lang } = useLanguage();
   const t = content[lang];
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] text-[#e8dcc8]">
-      {/* Nav */}
-      <nav className="border-b border-[#2a2a2a] px-6 py-4 flex items-center justify-between">
-        <Link
-          href="/"
-          className="font-['Cormorant_Garamond'] text-xl text-[#c9a84c] tracking-widest hover:text-[#e8dcc8] transition-colors"
-        >
-          CINEDNA
-        </Link>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setLang("el")}
-            className={`font-['DM_Mono'] text-xs px-3 py-1.5 border transition-colors ${
-              lang === "el"
-                ? "border-[#c9a84c] text-[#c9a84c] bg-[#c9a84c]/10"
-                : "border-[#2a2a2a] text-[#6b6b6b] hover:border-[#c9a84c]/50 hover:text-[#c9a84c]/70"
-            }`}
-          >
-            ΕΛ
-          </button>
-          <button
-            onClick={() => setLang("en")}
-            className={`font-['DM_Mono'] text-xs px-3 py-1.5 border transition-colors ${
-              lang === "en"
-                ? "border-[#c9a84c] text-[#c9a84c] bg-[#c9a84c]/10"
-                : "border-[#2a2a2a] text-[#6b6b6b] hover:border-[#c9a84c]/50 hover:text-[#c9a84c]/70"
-            }`}
-          >
-            EN
-          </button>
-        </div>
-      </nav>
-
       {/* Content */}
       <main className="max-w-3xl mx-auto px-6 py-16">
         {/* Header */}
         <div className="mb-12">
-          <p className="font-['DM_Mono'] text-xs text-[#c9a84c] tracking-[0.2em] uppercase mb-3">
+          <p className="[font-family:var(--font-label)] text-xs text-[#c9a84c] tracking-[0.2em] uppercase mb-3">
             cinedna.site
           </p>
-          <h1 className="font-['Cormorant_Garamond'] text-5xl font-light text-[#e8dcc8] mb-3">
+          <h1 className="[font-family:var(--font-body)] text-5xl font-light text-[#e8dcc8] mb-3">
             {t.title}
           </h1>
-          <p className="font-['DM_Mono'] text-xs text-[#4a4a4a] mb-6">{t.subtitle}</p>
-          <p className="font-['Cormorant_Garamond'] text-lg text-[#a09070] italic leading-relaxed">
+          <p className="[font-family:var(--font-label)] text-xs text-[#8a8a8a] mb-6">{t.subtitle}</p>
+          <p className="[font-family:var(--font-body)] text-lg text-[#a09070] italic leading-relaxed">
             {t.intro}
           </p>
           <div className="mt-6 h-px bg-gradient-to-r from-[#c9a84c]/40 via-[#c9a84c]/10 to-transparent" />
@@ -175,10 +139,10 @@ export default function TermsPage() {
         <div className="space-y-10">
           {t.sections.map((section, i) => (
             <section key={i}>
-              <h2 className="font-['Cormorant_Garamond'] text-2xl font-semibold text-[#c9a84c] mb-3">
+              <h2 className="[font-family:var(--font-body)] text-2xl font-semibold text-[#c9a84c] mb-3">
                 {section.title}
               </h2>
-              <div className="font-['Cormorant_Garamond'] text-[1.05rem] text-[#b8a890] leading-relaxed whitespace-pre-line">
+              <div className="[font-family:var(--font-body)] text-[1.05rem] text-[#b8a890] leading-relaxed whitespace-pre-line">
                 {section.body.split(/\*\*(.*?)\*\*/g).map((part, j) =>
                   j % 2 === 1 ? (
                     <strong key={j} className="text-[#e8dcc8] font-semibold">
@@ -197,13 +161,13 @@ export default function TermsPage() {
         <div className="mt-16 pt-8 border-t border-[#1a1a1a] flex flex-wrap gap-6 items-center">
           <Link
             href="/privacy"
-            className="font-['DM_Mono'] text-xs text-[#c9a84c] hover:text-[#e8dcc8] transition-colors tracking-wider"
+            className="[font-family:var(--font-label)] text-xs text-[#c9a84c] hover:text-[#e8dcc8] transition-colors tracking-wider"
           >
             {lang === "el" ? "→ Πολιτική Απορρήτου" : "→ Privacy Policy"}
           </Link>
           <Link
             href="/"
-            className="font-['DM_Mono'] text-xs text-[#4a4a4a] hover:text-[#6b6b6b] transition-colors tracking-wider"
+            className="[font-family:var(--font-label)] text-xs text-[#8a8a8a] hover:text-[#8a8a8a] transition-colors tracking-wider"
           >
             {lang === "el" ? "← Αρχική" : "← Home"}
           </Link>
