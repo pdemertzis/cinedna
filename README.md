@@ -43,8 +43,16 @@ the original entries described a different film.
 
 ## Sharing
 
-A shared result links to `/?dna=<key>&film=<title>&lang=<el|en>`. The landing
+A shared result links to `/s?dna=<key>&film=<title>&lang=<el|en>`; older links
+to `/?dna=` still work. The landing
 page looks the same, but its preview image shows that result (`/api/og`).
+
+## Counting where visitors come from
+
+The free Vercel plan shows visits per path, not UTM tags or custom events. So
+each channel has its own link to the home page: `/go/reddit`, `/go/letterboxd`,
+`/go/x`, `/go/meta` and `/go/ph`. Shared results arrive on `/s`. Read them in
+Vercel, Analytics, Pages. To add a channel, add its name in `next.config.mjs`.
 
 ## Switched-off features
 

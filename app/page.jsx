@@ -19,7 +19,7 @@ const COPY = {
   },
 };
 
-// A shared result links here with ?dna=&film=&lang=, so the preview in chats
+// A shared result links here (as /s) with ?dna=&film=&lang=, so the preview in chats
 // and feeds shows that person's result instead of the generic card.
 export async function generateMetadata({ searchParams }) {
   const params = await searchParams;
