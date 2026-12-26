@@ -74,7 +74,8 @@ function Result() {
   const share = async () => {
     track("share_clicked", { dnaKey, method: "link" });
     // The landing page reads these to show this result in the link preview.
-    const url = `${SITE_URL}/?${new URLSearchParams({ dna: dnaKey, lang, film: film.title })}`;
+    // /s is the landing page too, under a path that counts visits from shares.
+    const url = `${SITE_URL}/s?${new URLSearchParams({ dna: dnaKey, lang, film: film.title })}`;
     const text = t.share_text(dna.name, film.title);
     try {
       if (navigator.share) {
